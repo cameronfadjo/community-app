@@ -19,7 +19,8 @@ These facts drive most of the store answers below.
 | --- | --- |
 | Browsing works without an account. An account is only for perks. | `apps/community/app/account.tsx`, `firestore.rules` (events and activities are public read) |
 | Sign up asks for a name, an email, and a password. | `apps/community/app/auth/register.tsx`, `src/services/firebase/auth.ts` |
-| A "Continue with Google" button is on the sign in and sign up screens. It uses a web popup, which does not work in the phone app. | `app/auth/login.tsx`, `app/auth/register.tsx`, `src/services/firebase/auth.ts` |
+| A "Continue with Google" button is on the sign in and sign up screens. A browser uses a popup. The phone app uses Google's own account screen, and hides the button until the Google client IDs are set. | `src/components/SignInOptions.tsx`, `src/services/firebase/googleSignIn.ts`, `src/services/firebase/googleSignIn.native.ts` |
+| Apple's "Continue with Apple" button is on the same screens, in the iPhone app only. It is hidden until it is switched on. On an iPhone, Google is never shown without it. | `src/components/SignInOptions.tsx`, `src/components/AppleSignInButton.ios.tsx`, `src/services/firebase/appleSignIn.ios.ts` |
 | Location is asked for while the app is open only. There is no background location. | `src/utils/location.ts` uses `requestForegroundPermissionsAsync` only. No task manager, no background request. |
 | Location is used to sort by distance and to confirm arrival within 150 m. The check runs on the phone. Coordinates are not written to Firestore. | `packages/types/src/perk-utils.ts` (`ARRIVAL_RADIUS_KM = 0.15`), `src/components/events/PerkCard.tsx`, `src/services/api/perks.ts` |
 | Notifications are scheduled on the phone. No push token is sent to a server. | `src/services/notifications.ts`, `src/store/notificationStore.ts` |
@@ -39,7 +40,7 @@ These facts drive most of the store answers below.
   - See the name options in `docs/store-listing/app-store.md`. Check each one by searching both stores, and check for trademarks. Talk to a lawyer if you are unsure.
 - [ ] **Cameron**: Decide the bundle identifier (iOS) and package name (Android). See the next section. These cannot be changed after release.
 - [ ] **Cameron**: Buy a domain. You need it for the privacy policy URL, the support URL, the account deletion page, and a contact email.
-- [ ] **Cameron**: Decide what to do with Google sign in for version 1. See "Sign in options" in phase 3.
+- [ ] **Cameron**: Decide whether Apple and Google sign in are switched on for version 1, or left off so launch is email and password only. See "Sign in options" in phase 3.
 - [ ] **Cameron**: Decide whether the app supports iPad. `ios.supportsTablet` is `true` today. If it stays on, you must supply iPad screenshots and the layout must look right on iPad. Turning it off is the simpler path for launch.
 
 ### Bundle identifier and Android package
@@ -86,7 +87,7 @@ Firebase Hosting is already configured in `apps/community/firebase.json`, but it
 
 - [ ] **In the repo**: Add the bundle identifier and package name (phase 0).
 - [ ] **In the repo**: Add an age confirmation. The app is for adults but nothing in the app says so or asks. Add a clear "You must be 18 or older" statement at sign up at minimum. A one-time confirmation on first open is stronger. Ask your lawyer which one you need.
-- [x] **In the repo**: Fix or remove Google sign in. See below. **Done for version 1: the button now shows in the browser only.**
+- [x] **In the repo**: Fix or remove Google sign in. See below. **Done: the phone app now has its own Google sign in. The button stays hidden on phones until the setup steps below are finished.**
 - [ ] **In the repo**: Keep people signed in on the phone. `packages/firebase/src/client.ts` calls `getAuth(app)` with no storage set up for React Native, so the sign in may be lost each time the app closes. Test on a real device. If it is lost, set up Firebase Auth with AsyncStorage persistence.
 - [ ] **In the repo**: Add links to the privacy policy and terms (phase 2).
 - [ ] **In the repo**: Replace the icon and splash image if they are still placeholders. See phase 4.
@@ -95,14 +96,44 @@ Firebase Hosting is already configured in `apps/community/firebase.json`, but it
 
 ### Sign in options
 
-The sign in and sign up screens show "Continue with Google". Two problems:
+The sign in and sign up screens show "Continue with Google".
 
-1. It uses `signInWithPopup`, which works in a browser but not in the iOS or Android app. The button will fail on phones. A broken button is a common reason for rejection.
-2. Apple has a rule about apps that offer a third-party sign in such as Google. They must also offer another sign in option that meets Apple's privacy requirements, such as Sign in with Apple. Read App Store Review Guideline 4.8 on https://developer.apple.com/app-store/review/guidelines/ for the current wording.
+- In a browser it opens a popup.
+- In the phone app it opens Google's own account screen, then hands the result to Firebase. This was added in December 2026. It has not been run on a phone yet, because the steps below come first.
 
-- [ ] **Cameron**: Choose one:
-  - **Simplest for launch**: hide the Google button in the phone app. Email and password only. No Apple sign in needed.
-  - **Later**: add native Google sign in and Sign in with Apple together.
+The button is hidden on a phone until those steps are done, so a build never ships a button that fails. The rules are `canOfferGoogleSignIn` and `canOfferAppleSignIn` in `packages/types/src/sign-in-options.ts`.
+
+#### Switching it on for phones
+
+- [ ] **Cameron**: Decide the bundle identifier and Android package (phase 0). Everything below depends on them.
+- [ ] **Cameron**: In the Firebase console, under Project settings, add an iOS app with the bundle identifier and an Android app with the package name. Today only a web app is registered.
+- [ ] **Cameron**: Give the Android app its SHA-1 fingerprint, in the same place. `eas credentials` shows the one for EAS builds. Once the app is on Google Play, add the fingerprint of the Play app signing key too, from Play Console. Android sign in fails with "DEVELOPER_ERROR" when no fingerprint matches.
+- [ ] **Cameron**: Copy two client IDs from the Google Cloud console, under APIs and Services, Credentials, in the same project. Both end in `.apps.googleusercontent.com`.
+  - The "Web client" ID goes in `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`. Phones need this one too.
+  - The "iOS client" ID goes in `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`.
+- [ ] **Cameron**: Put both values in `apps/community/.env` and in each EAS environment. `.env` is not uploaded to EAS.
+- [ ] **Cameron**: Make a new build with EAS. Google sign in does not work in Expo Go, and a build made before the iOS client ID was set has to be made again. `app.config.js` builds the iOS return address into the app from that ID.
+- [ ] **Cameron**: Test on a real iPhone and a real Android phone: sign in, back out of Google's screen, sign out, then sign in with a different Google account.
+
+#### Sign in with Apple
+
+Apple has a rule about apps that offer a third-party sign in such as Google. They must also offer another sign in option that meets Apple's privacy requirements, such as Sign in with Apple. Read App Store Review Guideline 4.8 on https://developer.apple.com/app-store/review/guidelines/ for the current wording.
+
+Sign in with Apple was added in December 2026, for the iPhone app only. It uses Apple's own button and sheet. It has not been run on an iPhone yet, because the steps below come first.
+
+The app follows Apple's rule by itself: on an iPhone, the Google button is hidden unless the Apple button is showing too. Android and the browser are not affected.
+
+- [ ] **Cameron**: Enroll in the Apple Developer Program (phase 1). The build needs the Sign in with Apple capability, which EAS turns on for the bundle identifier when it builds. `app.json` already asks for it with `ios.usesAppleSignIn`.
+- [ ] **Cameron**: In the Firebase console, under Authentication, Sign-in method, turn on Apple. The iOS app must already be registered with the right bundle identifier (see above).
+- [ ] **Cameron**: Set `EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED=true` in `apps/community/.env` and in each EAS environment. Until then the Apple button is hidden, and so is Google on iPhone.
+- [ ] **Cameron**: Make a new build with EAS. It does not work in Expo Go.
+- [ ] **Cameron**: Test on a real iPhone: sign in, back out of Apple's sheet, choose "Hide My Email", sign out and back in.
+
+Things to know:
+
+- Someone who signs up with Apple can only sign in on an iPhone. The Android app and the browser have no Apple button. Adding one there needs an Apple Services ID and key set up in Firebase.
+- Apple gives the person's name only the first time they sign in. If they hide their email, the account holds a private relay address from Apple, and email to it only arrives from senders registered with Apple.
+- [ ] **In the repo**: When an account made with Apple is deleted, Apple expects the app to also end the link on Apple's side (revoke the token). This is not built. It needs an Apple key added to Firebase or to the `deleteMyAccount` function. Read guideline 5.1.1(v) for the current wording.
 
 ### Leftover features from the earlier version
 
@@ -539,8 +570,8 @@ Rejection reasons most likely for this app:
 | Risk | Why it applies here | How to avoid it |
 | --- | --- | --- |
 | Reviewer could not test a feature | Perks need you to be at a venue | Demo account, sample event, clear notes |
-| Broken button or crash | Google sign in fails on phones | Hide it or fix it |
-| Sign in rule (Apple 4.8) | Google sign in with no Apple option | Hide Google, or add Sign in with Apple |
+| Broken button or crash | Google sign in fails on phones | Fixed in the repo. Finish "Switching it on for phones" and test on real phones |
+| Sign in rule (Apple 4.8) | Google sign in with no Apple option | Sign in with Apple is built, and the app hides Google on iPhone without it. Finish the Apple setup steps |
 | Privacy policy missing or does not match | No policy exists yet | Publish it, link it in the app and the listing |
 | Privacy label does not match the app | Data collected but not declared, or a permission with no use | Use the table in phase 5. Check the final permission list. |
 | Location purpose unclear | Vague wording | Already specific in `app.json` |
@@ -585,7 +616,7 @@ After launch:
 3. **Bundle identifier and package name.** Format `com.<yourdomain>.community`. Permanent.
 4. **Individual or organization** for the developer accounts. Start enrollment and, if needed, the D-U-N-S request now.
 5. **Google Play account and closed test.** Open the account now and line up testers, since the waiting period sets your earliest Android launch date.
-6. **Google sign in.** Hide it for version 1, or add native Google and Apple sign in.
+6. **Apple and Google sign in.** The code for both is in, switched off. Finish the setup steps for each, or leave them off for version 1.
 7. **iPad support.** Keep it and make iPad screenshots, or turn it off.
 8. **A lawyer** to review the privacy policy, the terms, the age statement, and drink perks under Connecticut law.
 9. **Crash reporting.** Add a tool now, or launch with the store consoles only.

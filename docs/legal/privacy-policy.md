@@ -42,6 +42,8 @@ We do not ask for your name, email, or any account details.
 
 [If sign in with Google is offered at launch, add: what is received from Google (name, email, profile photo link) and why. If it is not offered, delete this note.]
 
+[If Sign in with Apple is offered at launch, add: what is received from Apple (name, and either the person's email or a private relay address if they choose to hide it) and why. If it is not offered, delete this note.]
+
 ### When you unlock a perk
 
 We keep a record that includes:

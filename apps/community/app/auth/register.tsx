@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
-  AuthDivider,
   AuthMessage,
   AuthScreen,
   Button,
   Checkbox,
   Input,
   LegalLinkText,
+  SignInOptions,
 } from '../../src/components';
 import { useAuth } from '../../src/hooks';
 import { MINIMUM_USER_AGE, SignUpErrors, validateSignUp } from '../../src/types';
@@ -18,7 +18,7 @@ const EMPTY_FORM = { displayName: '', email: '', password: '', confirmPassword: 
 
 export default function RegisterScreen() {
   const router = useRouter();
-  const { signUp, signInWithGoogle, loading, clearError } = useAuth();
+  const { signUp, signInWithApple, signInWithGoogle, loading, clearError } = useAuth();
 
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
@@ -50,7 +50,10 @@ export default function RegisterScreen() {
     }
   };
 
-  const handleGoogleSignIn = async () => {
+  const handleSignInWith = async (start: () => Promise<void>, provider: string) => {
+    if (loading) {
+      return;
+    }
     setMessage(null);
     if (!isAdult) {
       setFormErrors({ isAdult: validateSignUp({ ...EMPTY_FORM, isAdult }).isAdult });
@@ -58,10 +61,10 @@ export default function RegisterScreen() {
     }
     try {
       clearError();
-      await signInWithGoogle();
+      await start();
       // Navigation will be handled by the root layout based on auth state
     } catch (err: any) {
-      setMessage(err.message || "We couldn't sign you in with Google. Try again.");
+      setMessage(err.message || `We couldn't sign you in with ${provider}. Try again.`);
     }
   };
 
@@ -82,20 +85,11 @@ export default function RegisterScreen() {
         error={formErrors.isAdult}
       />
 
-      {/* Google sign-in opens a browser popup, which phones don't have */}
-      {Platform.OS === 'web' && (
-        <>
-          <Button
-            title="Continue with Google"
-            variant="outline"
-            onPress={handleGoogleSignIn}
-            loading={loading}
-            fullWidth
-          />
-
-          <AuthDivider label="or use email" />
-        </>
-      )}
+      <SignInOptions
+        onApple={() => handleSignInWith(signInWithApple, 'Apple')}
+        onGoogle={() => handleSignInWith(signInWithGoogle, 'Google')}
+        loading={loading}
+      />
 
       <Input
         label="Name"
