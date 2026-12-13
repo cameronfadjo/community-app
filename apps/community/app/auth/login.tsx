@@ -1,20 +1,20 @@
 import React, { useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
-  AuthDivider,
   AuthMessage,
   AuthScreen,
   Button,
   Input,
   LegalLinkText,
+  SignInOptions,
 } from '../../src/components';
 import { useAuth } from '../../src/hooks';
 import { COLORS, FONTS } from '../../src/constants/theme';
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { signIn, signInWithGoogle, loading, clearError } = useAuth();
+  const { signIn, signInWithApple, signInWithGoogle, loading, clearError } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -56,14 +56,17 @@ export default function LoginScreen() {
     }
   };
 
-  const handleGoogleSignIn = async () => {
+  const handleSignInWith = async (start: () => Promise<void>, provider: string) => {
+    if (loading) {
+      return;
+    }
     setMessage(null);
     try {
       clearError();
-      await signInWithGoogle();
+      await start();
       // Navigation will be handled by the root layout based on auth state
     } catch (err: any) {
-      setMessage(err.message || "We couldn't sign you in with Google. Try again.");
+      setMessage(err.message || `We couldn't sign you in with ${provider}. Try again.`);
     }
   };
 
@@ -74,20 +77,11 @@ export default function LoginScreen() {
     >
       <AuthMessage message={message} />
 
-      {/* Google sign-in opens a browser popup, which phones don't have */}
-      {Platform.OS === 'web' && (
-        <>
-          <Button
-            title="Continue with Google"
-            variant="outline"
-            onPress={handleGoogleSignIn}
-            loading={loading}
-            fullWidth
-          />
-
-          <AuthDivider label="or use email" />
-        </>
-      )}
+      <SignInOptions
+        onApple={() => handleSignInWith(signInWithApple, 'Apple')}
+        onGoogle={() => handleSignInWith(signInWithGoogle, 'Google')}
+        loading={loading}
+      />
 
       <Input
         label="Email"

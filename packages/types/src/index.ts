@@ -22,6 +22,7 @@ export * from './perk';
 export * from './perk-utils';
 export * from './notification-plan';
 export * from './sign-up';
+export * from './sign-in-options';
 export * from './signals';
 export * from './saved';
 export * from './reminders';

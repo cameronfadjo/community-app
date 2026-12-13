@@ -9,7 +9,9 @@ export function getAuthErrorMessage(errorCode: string): string {
     case 'auth/invalid-email':
       return 'Invalid email address';
     case 'auth/operation-not-allowed':
-      return 'Email/password accounts are not enabled';
+      return "This way of signing in isn't switched on yet";
+    case 'auth/account-exists-with-different-credential':
+      return 'You already have an account with this email. Sign in the way you did before';
     case 'auth/weak-password':
       return 'Password should be at least 6 characters';
     case 'auth/user-disabled':

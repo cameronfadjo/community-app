@@ -11,7 +11,8 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      "expo-notifications"
+      "expo-notifications",
+      "expo-apple-authentication"
     ],
     "splash": {
       "image": "./assets/splash-icon.png",
@@ -20,6 +21,7 @@
     },
     "ios": {
       "supportsTablet": true,
+      "usesAppleSignIn": true,
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Community uses your location while the app is open to show what's on near you, sorted by distance, and to confirm you have arrived at a venue when you unlock a perk. Your location is not saved.",
         "ITSAppUsesNonExemptEncryption": false

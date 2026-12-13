@@ -1,9 +1,10 @@
 import { create } from 'zustand';
-import { User as FirebaseUser } from 'firebase/auth';
+import { User as FirebaseUser, UserCredential } from 'firebase/auth';
 import { User } from '../types';
 import {
   registerWithEmail,
   signInWithEmail,
+  signInWithApple,
   signInWithGoogle,
   signOut,
   deleteAccount,
@@ -30,6 +31,7 @@ interface AuthState {
   // Actions
   initialize: () => () => void;
   signIn: (email: string, password: string) => Promise<void>;
+  signInWithApple: () => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   signUp: (email: string, password: string, displayName: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -39,6 +41,51 @@ interface AuthState {
   refreshUserProfile: () => Promise<void>;
   clearError: () => void;
 }
+
+/**
+ * Signs in through Apple or Google, then makes sure the person has a profile.
+ * `start` resolves with null when they back out of the provider's screen.
+ */
+const signInWithProvider = async (
+  provider: string,
+  start: () => Promise<UserCredential | null>,
+  set: (state: Partial<AuthState>) => void
+): Promise<void> => {
+  set({ loading: true, error: null });
+
+  try {
+    console.log(`[AuthStore] Starting ${provider} sign-in...`);
+    const userCredential = await start();
+
+    // The person backed out
+    if (!userCredential) {
+      set({ loading: false });
+      return;
+    }
+
+    console.log(`[AuthStore] ${provider} sign-in successful, checking for profile...`);
+
+    const profile = await ensureUserProfile({
+      displayName: userCredential.user.displayName || undefined,
+      // Nobody reaches sign-in without confirming their age on the welcome screen
+      confirmedAdultAt: Timestamp.now(),
+    });
+
+    set({
+      firebaseUser: userCredential.user,
+      userProfile: profile,
+      loading: false,
+      error: null,
+    });
+  } catch (error: any) {
+    console.error(`[AuthStore] ${provider} sign-in error:`, error);
+    set({
+      loading: false,
+      error: error.message,
+    });
+    throw error;
+  }
+};
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   // Initial state
@@ -120,37 +167,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
+  // Sign in with Apple
+  signInWithApple: () => signInWithProvider('Apple', signInWithApple, set),
+
   // Sign in with Google
-  signInWithGoogle: async () => {
-    set({ loading: true, error: null });
-
-    try {
-      console.log('[AuthStore] Starting Google sign-in...');
-      const userCredential = await signInWithGoogle();
-
-      console.log('[AuthStore] Google sign-in successful, checking for profile...');
-
-      const profile = await ensureUserProfile({
-        displayName: userCredential.user.displayName || undefined,
-        // Nobody reaches sign-in without confirming their age on the welcome screen
-        confirmedAdultAt: Timestamp.now(),
-      });
-
-      set({
-        firebaseUser: userCredential.user,
-        userProfile: profile,
-        loading: false,
-        error: null,
-      });
-    } catch (error: any) {
-      console.error('[AuthStore] Google sign-in error:', error);
-      set({
-        loading: false,
-        error: error.message,
-      });
-      throw error;
-    }
-  },
+  signInWithGoogle: () => signInWithProvider('Google', signInWithGoogle, set),
 
   // Sign up with email and password
   signUp: async (email: string, password: string, displayName: string) => {

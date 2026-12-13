@@ -1,8 +1,6 @@
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  signInWithPopup,
-  GoogleAuthProvider,
   signOut as firebaseSignOut,
   sendEmailVerification,
   sendPasswordResetEmail,
@@ -13,6 +11,11 @@ import {
 import { httpsCallable } from 'firebase/functions';
 import { getAuthErrorMessage } from '@community/firebase';
 import { auth, functions } from './config';
+import { signOutOfGoogle } from './googleSignIn';
+
+// Each differs between the browser, an iPhone, and an Android phone
+export { signInWithApple } from './appleSignIn';
+export { signInWithGoogle } from './googleSignIn';
 
 /**
  * Register a new user with email and password
@@ -56,28 +59,12 @@ export const signInWithEmail = async (
 };
 
 /**
- * Sign in with Google
- */
-export const signInWithGoogle = async (): Promise<UserCredential> => {
-  try {
-    const provider = new GoogleAuthProvider();
-    provider.addScope('profile');
-    provider.addScope('email');
-
-    const result = await signInWithPopup(auth, provider);
-    return result;
-  } catch (error: any) {
-    console.error('Error signing in with Google:', error);
-    throw new Error(getAuthErrorMessage(error.code));
-  }
-};
-
-/**
  * Sign out the current user
  */
 export const signOut = async (): Promise<void> => {
   try {
     await firebaseSignOut(auth);
+    await signOutOfGoogle();
   } catch (error: any) {
     console.error('Error signing out:', error);
     throw new Error('Failed to sign out');
@@ -114,6 +101,7 @@ export const deleteAccount = async (): Promise<void> => {
   // The account no longer exists, so a failure here only means the
   // sign-in was already cleared
   await firebaseSignOut(auth).catch(() => undefined);
+  await signOutOfGoogle();
 };
 
 /**

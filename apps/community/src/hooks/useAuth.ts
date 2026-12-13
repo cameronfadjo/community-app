@@ -14,6 +14,7 @@ export const useAuth = () => {
     initialized,
     initialize,
     signIn,
+    signInWithApple,
     signInWithGoogle,
     signUp,
     signOut,
@@ -54,6 +55,7 @@ export const useAuth = () => {
 
     // Actions
     signIn,
+    signInWithApple,
     signInWithGoogle,
     signUp,
     signOut,

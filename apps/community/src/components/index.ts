@@ -5,3 +5,4 @@ export * from './Checkbox';
 export * from './Input';
 export * from './LegalLinks';
 export * from './LoadingSpinner';
+export * from './SignInOptions';

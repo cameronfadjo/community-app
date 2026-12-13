@@ -258,7 +258,12 @@ dashboards and passes.
 - The Map tab is a nearest-first list; an interactive map needs native setup
 - Event photo upload
 - Push notifications
-- Google sign-in works in the browser only
+- Google sign-in on phones, and Sign in with Apple on iPhone, are built
+  but switched off until the iOS and Android apps are registered in
+  Firebase and the settings are filled in. Neither has been run on a
+  phone. See "Sign in options" in `docs/STORE_LAUNCH.md`.
+- Deleting an account made with Apple does not yet end the link on
+  Apple's side
 
 ---
 
