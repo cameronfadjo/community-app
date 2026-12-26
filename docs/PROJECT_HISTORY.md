@@ -250,6 +250,26 @@ dashboards and passes.
 - A repeating event is saved one date at a time.
 - Hosts see how many times an event was saved, as an anonymous count.
 
+### Look and feel pass (December 26, 2026)
+
+Same direction as before: light, Nunito, the six flag colors, blue button.
+
+- Events with no photo get a small poster drawn in their activity's color,
+  in place of an empty block. An event always gets the same poster.
+- The home screen marks which activities have something on right now.
+- Buttons, tiles and cards give under the finger. Screens arrive in
+  sequence. All of it is switched off for people who ask their phone for
+  less motion.
+- The tab bar shows which tab is open by shape as well as color, and its
+  labels are no longer cut off.
+- The home screen has placeholders in the shape of the page while it
+  loads. The location button moved beside the list it changes.
+- The event page offers to work out the distance where it used to show a
+  dash. The pick screen says which pick this is, "2 of 6".
+- The welcome screen opens with six posters in the flag colors.
+
+Checked in a browser at phone width, not yet on a phone.
+
 ### Still open
 
 - Venues loaded from the Connecticut list need their addresses and map

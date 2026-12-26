@@ -1,8 +1,9 @@
 import React from 'react';
-import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { ReminderAction, ReminderStatus, describeReminder, getReminderAction } from '../../types';
 import { COLORS, FONTS } from '../../constants/theme';
+import { PressableScale } from '../motion';
 
 const ACTION_LABELS: Record<ReminderAction, string> = {
   allow: 'Remind me',
@@ -39,14 +40,14 @@ export const ReminderNote: React.FC<ReminderNoteProps> = ({ status, startsAtMs, 
       />
       <Text style={styles.text}>{describeReminder(status, startsAtMs, nowMs)}</Text>
       {action && (
-        <TouchableOpacity
+        <PressableScale
           style={styles.action}
           onPress={handleAction}
           accessibilityRole="button"
           hitSlop={8}
         >
           <Text style={styles.actionText}>{ACTION_LABELS[action]}</Text>
-        </TouchableOpacity>
+        </PressableScale>
       )}
     </View>
   );

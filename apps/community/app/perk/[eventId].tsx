@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -10,6 +10,7 @@ import { usePerkStore } from '../../src/store/perkStore';
 import { getRedemptionState, getSecondsLeft } from '../../src/types';
 import { formatClock } from '../../src/utils/events';
 import { COLORS, FONTS } from '../../src/constants/theme';
+import { PressableScale } from '../../src/components/motion';
 
 // Long enough that it can't happen by accident in a pocket or a crowd
 const HOLD_TO_REDEEM_MS = 1200;
@@ -80,14 +81,14 @@ export default function PerkScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity
+        <PressableScale
           style={styles.close}
           onPress={close}
           accessibilityRole="button"
           accessibilityLabel="Close"
         >
           <MaterialCommunityIcons name="close" size={20} color={COLORS.text} />
-        </TouchableOpacity>
+        </PressableScale>
       </View>
 
       <View style={styles.body}>

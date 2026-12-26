@@ -1,5 +1,5 @@
 import React from 'react';
-import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -7,6 +7,7 @@ import { Button } from '../../src/components';
 import { legalLink } from '../../src/constants/legal';
 import { LegalDocument } from '../../src/types';
 import { COLORS, FONTS } from '../../src/constants/theme';
+import { PressableScale } from '../../src/components/motion';
 
 /**
  * Where a Terms or Privacy link lands when the page can't be opened,
@@ -22,14 +23,14 @@ export default function LegalScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <TouchableOpacity
+      <PressableScale
         style={styles.back}
         onPress={close}
         accessibilityRole="button"
         accessibilityLabel="Back"
       >
         <MaterialCommunityIcons name="chevron-left" size={26} color={COLORS.text} />
-      </TouchableOpacity>
+      </PressableScale>
 
       <View style={styles.content}>
         <Text style={styles.title}>{title}</Text>

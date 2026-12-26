@@ -1,7 +1,8 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, FONTS } from '../../constants/theme';
+import { Pop, PressableScale } from '../motion';
 
 interface SaveButtonProps {
   saved: boolean;
@@ -21,7 +22,7 @@ export const SaveButton: React.FC<SaveButtonProps> = ({
   compact = false,
   disabled = false,
 }) => (
-  <TouchableOpacity
+  <PressableScale
     style={[
       compact ? styles.compact : styles.button,
       saved && styles.saved,
@@ -29,19 +30,20 @@ export const SaveButton: React.FC<SaveButtonProps> = ({
     ]}
     onPress={onPress}
     disabled={disabled}
-    activeOpacity={0.85}
     accessibilityRole="button"
     accessibilityState={{ selected: saved, disabled }}
     aria-selected={saved}
     accessibilityLabel={saved ? 'Saved. Tap to take it off your list' : 'Save this event'}
   >
-    <MaterialCommunityIcons
-      name={saved ? 'bookmark' : 'bookmark-outline'}
-      size={compact ? 22 : 20}
-      color={saved ? COLORS.primaryDark : COLORS.text}
-    />
+    <Pop trigger={saved}>
+      <MaterialCommunityIcons
+        name={saved ? 'bookmark' : 'bookmark-outline'}
+        size={compact ? 22 : 20}
+        color={saved ? COLORS.primaryDark : COLORS.text}
+      />
+    </Pop>
     {!compact && <Text style={[styles.text, saved && styles.textSaved]}>{saved ? 'Saved' : 'Save'}</Text>}
-  </TouchableOpacity>
+  </PressableScale>
 );
 
 const styles = StyleSheet.create({

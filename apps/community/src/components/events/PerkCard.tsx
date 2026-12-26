@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import {
@@ -17,6 +17,7 @@ import { getCurrentLocation } from '../../utils/location';
 import { countSignal } from '../../services/api/signals';
 import { formatClock } from '../../utils/events';
 import { COLORS, FONTS } from '../../constants/theme';
+import { PressableScale } from '../motion';
 
 interface PerkCardProps {
   event: EventWithDistance;
@@ -178,15 +179,14 @@ export const PerkCard: React.FC<PerkCardProps> = ({ event }) => {
       </View>
 
       {action && (
-        <TouchableOpacity
+        <PressableScale
           style={[styles.button, working && styles.buttonDisabled]}
           onPress={action.onPress}
           disabled={working}
-          activeOpacity={0.85}
           accessibilityRole="button"
         >
           <Text style={styles.buttonText}>{working ? 'One moment...' : action.label}</Text>
-        </TouchableOpacity>
+        </PressableScale>
       )}
     </View>
   );

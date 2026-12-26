@@ -52,17 +52,18 @@ export const COLORS = {
 };
 
 /**
- * Each activity color as a pale tint (tile and photo fills) and a darker
- * shade (icons and labels on the tint).
+ * Each activity color as a pale tint (tile and poster fills), a mid tone
+ * (shapes drawn on the tint), and a darker shade (icons and labels).
  */
-export const ACTIVITY_PALETTE: Record<ActivityColor, { tint: string; shade: string }> = {
-  red: { tint: '#FDE3E3', shade: '#C50202' },
-  orange: { tint: '#FFEBD2', shade: '#B85C00' },
-  yellow: { tint: '#FFF4B0', shade: '#7A5E00' },
-  green: { tint: '#DDF2E2', shade: '#008026' },
-  blue: { tint: '#DEE8FF', shade: '#0047E0' },
-  violet: { tint: '#EFDDF2', shade: '#750787' },
-};
+export const ACTIVITY_PALETTE: Record<ActivityColor, { tint: string; mid: string; shade: string }> =
+  {
+    red: { tint: '#FDE3E3', mid: '#F8B9B9', shade: '#C50202' },
+    orange: { tint: '#FFEBD2', mid: '#FFCE94', shade: '#B85C00' },
+    yellow: { tint: '#FFF4B0', mid: '#FFE04D', shade: '#7A5E00' },
+    green: { tint: '#DDF2E2', mid: '#A8DDB6', shade: '#008026' },
+    blue: { tint: '#DEE8FF', mid: '#AEC4FF', shade: '#0047E0' },
+    violet: { tint: '#EFDDF2', mid: '#DBADE2', shade: '#750787' },
+  };
 
 export const FONTS = {
   regular: 'Nunito_600SemiBold',

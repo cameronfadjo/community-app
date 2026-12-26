@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Switch,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -34,6 +33,7 @@ import {
   groupEventsByDay,
 } from '../../src/types';
 import { ACTIVITY_PALETTE, COLORS, FONTS } from '../../src/constants/theme';
+import { PressableScale } from '../../src/components/motion';
 
 // How long "Undo" stays after something is taken off the list
 const UNDO_FOR_MS = 8 * 1000;
@@ -168,14 +168,14 @@ export default function SavedScreen() {
             <Text style={styles.undoText} numberOfLines={2}>
               {`Took ${takenOff.title} off your list.`}
             </Text>
-            <TouchableOpacity
+            <PressableScale
               style={styles.undoAction}
               onPress={handleUndo}
               accessibilityRole="button"
               hitSlop={8}
             >
               <Text style={styles.undoActionText}>Undo</Text>
-            </TouchableOpacity>
+            </PressableScale>
           </View>
         )}
 
@@ -204,10 +204,9 @@ export default function SavedScreen() {
 
                     return (
                       <View key={item.eventId} style={styles.row}>
-                        <TouchableOpacity
+                        <PressableScale
                           style={styles.rowMain}
                           onPress={() => router.push(`/event/${item.eventId}`)}
-                          activeOpacity={0.85}
                           accessibilityRole="button"
                         >
                           <View style={[styles.icon, { backgroundColor: palette.tint }]}>
@@ -232,7 +231,7 @@ export default function SavedScreen() {
                               )
                             )}
                           </View>
-                        </TouchableOpacity>
+                        </PressableScale>
                         <SaveButton saved compact onPress={() => handleTakeOff(item)} />
                       </View>
                     );
@@ -267,13 +266,13 @@ export default function SavedScreen() {
                 <Text style={styles.cardNoteText}>
                   Notifications are turned off for Community in your phone's settings.
                 </Text>
-                <TouchableOpacity
+                <PressableScale
                   onPress={() => Linking.openSettings().catch(() => undefined)}
                   accessibilityRole="button"
                   hitSlop={8}
                 >
                   <Text style={styles.undoActionText}>Open settings</Text>
-                </TouchableOpacity>
+                </PressableScale>
               </View>
             )}
 
@@ -308,9 +307,9 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   dayPart: {
-    fontFamily: FONTS.medium,
+    fontFamily: FONTS.bold,
     fontSize: 14,
-    color: COLORS.textSecondary,
+    color: COLORS.primaryDark,
     marginBottom: 2,
   },
   heading: {

@@ -1,7 +1,8 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, FONTS } from '../constants/theme';
+import { PressableScale } from './motion';
 
 interface CheckboxProps {
   label: string;
@@ -12,10 +13,9 @@ interface CheckboxProps {
 
 export const Checkbox: React.FC<CheckboxProps> = ({ label, checked, onChange, error }) => (
   <View style={styles.container}>
-    <TouchableOpacity
+    <PressableScale
       style={styles.row}
       onPress={() => onChange(!checked)}
-      activeOpacity={0.8}
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
       accessibilityLabel={label}
@@ -24,7 +24,7 @@ export const Checkbox: React.FC<CheckboxProps> = ({ label, checked, onChange, er
         {checked && <MaterialCommunityIcons name="check-bold" size={18} color={COLORS.surface} />}
       </View>
       <Text style={styles.label}>{label}</Text>
-    </TouchableOpacity>
+    </PressableScale>
     {error && (
       <Text style={styles.error} accessibilityRole="alert">
         {error}

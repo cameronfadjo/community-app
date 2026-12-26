@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -21,6 +21,7 @@ import {
   matchesEventFilters,
 } from '../../src/types';
 import { ACTIVITY_PALETTE, COLORS, FONTS } from '../../src/constants/theme';
+import { PressableScale } from '../../src/components/motion';
 
 // A list that covers several days has a heading above each day's events
 type Row =
@@ -64,6 +65,7 @@ export default function ActivityScreen() {
   });
   const [adultsOnly18, setAdultsOnly18] = useState(false);
   const [nowMs] = useState(Date.now());
+  const whenScroll = useRef<ScrollView>(null);
 
   const appearance = forActivity(activityId);
   const palette = ACTIVITY_PALETTE[appearance.color];
@@ -122,14 +124,14 @@ export default function ActivityScreen() {
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           <View style={styles.header}>
-            <TouchableOpacity
+            <PressableScale
               style={styles.back}
               onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/whats-on'))}
               accessibilityRole="button"
               accessibilityLabel="Back"
             >
               <MaterialCommunityIcons name="chevron-left" size={28} color={COLORS.text} />
-            </TouchableOpacity>
+            </PressableScale>
 
             <View style={styles.titleRow}>
               <View style={[styles.titleIcon, { backgroundColor: palette.tint }]}>
@@ -139,7 +141,21 @@ export default function ActivityScreen() {
             </View>
             <Text style={styles.summary}>{summary}</Text>
 
-            <View style={styles.whenRow}>
+            {/* One row that scrolls, so the events start higher up the screen */}
+            <ScrollView
+              ref={whenScroll}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              // The later choices start off the edge of a phone, so when one
+              // of them is already chosen, start the row from that end
+              onContentSizeChange={() => {
+                if (WHEN_OPTIONS.indexOf(when) >= 3) {
+                  whenScroll.current?.scrollToEnd({ animated: false });
+                }
+              }}
+              style={styles.whenScroll}
+              contentContainerStyle={styles.filterRow}
+            >
               {WHEN_OPTIONS.map((option) => (
                 <FilterPill
                   key={option}
@@ -149,7 +165,7 @@ export default function ActivityScreen() {
                   solid
                 />
               ))}
-            </View>
+            </ScrollView>
 
             <ScrollView
               horizontal
@@ -219,9 +235,9 @@ export default function ActivityScreen() {
                 </Text>
               )}
               {hasFilters && (
-                <TouchableOpacity onPress={clearFilters} style={styles.emptyAction} accessibilityRole="button">
+                <PressableScale onPress={clearFilters} style={styles.emptyAction} accessibilityRole="button">
                   <Text style={styles.emptyActionText}>Clear filters</Text>
-                </TouchableOpacity>
+                </PressableScale>
               )}
             </View>
           )
@@ -278,11 +294,9 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     marginTop: 6,
   },
-  whenRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
+  whenScroll: {
     marginTop: 16,
+    marginHorizontal: -20,
   },
   filterScroll: {
     marginTop: 10,

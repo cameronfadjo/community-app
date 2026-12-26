@@ -1,9 +1,10 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuth } from '../../hooks/useAuth';
 import { COLORS, FONTS } from '../../constants/theme';
+import { PressableScale } from '../motion';
 
 /** Opens the account screen. Shows an initial once someone is signed in. */
 export const AccountButton: React.FC = () => {
@@ -13,7 +14,7 @@ export const AccountButton: React.FC = () => {
   const initial = (profile?.displayName ?? user?.email ?? '').trim().charAt(0).toUpperCase();
 
   return (
-    <TouchableOpacity
+    <PressableScale
       style={[styles.button, user && styles.buttonSignedIn]}
       onPress={() => router.push('/account')}
       accessibilityRole="button"
@@ -24,7 +25,7 @@ export const AccountButton: React.FC = () => {
       ) : (
         <MaterialCommunityIcons name="account-outline" size={22} color={COLORS.text} />
       )}
-    </TouchableOpacity>
+    </PressableScale>
   );
 };
 

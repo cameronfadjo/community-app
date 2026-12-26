@@ -11,3 +11,4 @@ export * from './Pill';
 export * from './PrimaryButton';
 export * from './ReminderNote';
 export * from './SaveButton';
+export * from './EventArt';

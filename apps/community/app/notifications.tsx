@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -11,6 +11,7 @@ import { canScheduleNotifications } from '../src/services/notifications';
 import { formatClock } from '../src/utils/events';
 import { LATE_REMINDER_HOURS_BEFORE } from '../src/types';
 import { COLORS, FONTS } from '../src/constants/theme';
+import { PressableScale } from '../src/components/motion';
 
 const BLOCKED_NOTICE =
   "Notifications are turned off for Community in your phone's settings. Turn them on there, then come back.";
@@ -115,14 +116,14 @@ export default function NotificationsScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <Text style={styles.heading}>Nudges</Text>
-          <TouchableOpacity
+          <PressableScale
             style={styles.close}
             onPress={close}
             accessibilityRole="button"
             accessibilityLabel="Close"
           >
             <MaterialCommunityIcons name="close" size={20} color={COLORS.text} />
-          </TouchableOpacity>
+          </PressableScale>
         </View>
 
         <Text style={styles.intro}>
