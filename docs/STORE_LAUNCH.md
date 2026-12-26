@@ -88,7 +88,8 @@ Firebase Hosting is already configured in `apps/community/firebase.json`, but it
 - [ ] **In the repo**: Add the bundle identifier and package name (phase 0).
 - [ ] **In the repo**: Add an age confirmation. The app is for adults but nothing in the app says so or asks. Add a clear "You must be 18 or older" statement at sign up at minimum. A one-time confirmation on first open is stronger. Ask your lawyer which one you need.
 - [x] **In the repo**: Fix or remove Google sign in. See below. **Done: the phone app now has its own Google sign in. The button stays hidden on phones until the setup steps below are finished.**
-- [ ] **In the repo**: Keep people signed in on the phone. `packages/firebase/src/client.ts` calls `getAuth(app)` with no storage set up for React Native, so the sign in may be lost each time the app closes. Test on a real device. If it is lost, set up Firebase Auth with AsyncStorage persistence.
+- [x] **In the repo**: Keep people signed in on the phone. **Done: the phone app now hands Firebase the phone's storage, so the sign in is kept when the app closes. Before this it was held in memory and lost every time.** Checked with a local sign in emulator and a restart, not yet on a phone.
+- [ ] **Cameron**: On a real phone, sign in, close the app fully, and open it again. You should still be signed in. Then sign out, close, and open: you should be signed out.
 - [ ] **In the repo**: Add links to the privacy policy and terms (phase 2).
 - [ ] **In the repo**: Replace the icon and splash image if they are still placeholders. See phase 4.
 - [ ] **In the repo**: Make sure the app never shows sample data in a production build. `src/data/sampleEvents.ts` and the `usingSampleData` flag exist. Reviewers reject apps that show placeholder content.

@@ -6,7 +6,11 @@
  * Higher-level helpers like `createRoleAuthHelpers` are then bound to the
  * resulting `auth` instance.
  */
-export { createFirebaseClient, type FirebaseClient } from './client';
+export {
+  createFirebaseClient,
+  type FirebaseClient,
+  type FirebaseClientOptions,
+} from './client';
 export {
   createRoleAuthHelpers,
   type RoleAuthHelpers,
