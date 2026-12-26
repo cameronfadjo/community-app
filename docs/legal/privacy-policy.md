@@ -40,6 +40,8 @@ We do not ask for your name, email, or any account details.
 | Password | To sign you in. It is handled by our sign in provider. We cannot see it. |
 | An account ID | To tie your perk records to your account |
 
+So that you do not have to sign in each time you open the app, the app keeps your sign in on your phone. This holds your account ID, your name, your email, and a key that shows you are signed in. It does not hold your password. It is removed from your phone when you sign out or delete your account.
+
 [If sign in with Google is offered at launch, add: what is received from Google (name, email, profile photo link) and why. If it is not offered, delete this note.]
 
 [If Sign in with Apple is offered at launch, add: what is received from Apple (name, and either the person's email or a private relay address if they choose to hide it) and why. If it is not offered, delete this note.]
