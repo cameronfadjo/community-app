@@ -5,13 +5,13 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, FONTS } from '../constants/theme';
+import { PressableScale } from './motion';
 
 const FLAG_COLORS = ['#E40303', '#FF8C00', '#FFED00', '#008026', '#004DFF', '#750787'];
 
@@ -38,14 +38,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ title, subtitle, childre
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <TouchableOpacity
+          <PressableScale
             style={styles.back}
             onPress={close}
             accessibilityRole="button"
             accessibilityLabel="Back"
           >
             <MaterialCommunityIcons name="chevron-left" size={26} color={COLORS.text} />
-          </TouchableOpacity>
+          </PressableScale>
 
           <View style={styles.inner}>
             <View style={styles.flag} accessibilityElementsHidden importantForAccessibility="no">

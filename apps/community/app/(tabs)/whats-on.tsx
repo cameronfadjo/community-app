@@ -1,12 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -18,7 +11,7 @@ import {
   PeriodSwitch,
   PrimaryButton,
 } from '../../src/components/events';
-import { LoadingSpinner } from '../../src/components';
+import { PressableScale, Rise, Skeleton } from '../../src/components';
 import { useEventStore } from '../../src/store/eventStore';
 import { EVERYTHING_ID, useActivityLookup } from '../../src/hooks/useActivityLookup';
 import { getCurrentLocation } from '../../src/utils/location';
@@ -34,6 +27,7 @@ import {
   DAYS_PER_MONTH_AHEAD,
   chooseWhen,
   countEventsByActivity,
+  countLiveByActivity,
 } from '../../src/types';
 import { COLORS, FONTS } from '../../src/constants/theme';
 
@@ -97,6 +91,20 @@ export default function WhatsOnScreen() {
   }, [setUserLocation]);
 
   const counts = useMemo(() => countEventsByActivity(homeEvents), [homeEvents]);
+  // Which activities have something on at this minute
+  const live = useMemo(() => {
+    const timed = homeEvents.map((event) => ({
+      activityIds: event.activityIds,
+      startsAtMs: event.startsAt.toMillis(),
+      endsAtMs: event.endsAt.toMillis(),
+    }));
+    const byActivity = countLiveByActivity(timed, nowMs);
+    const everything = countLiveByActivity(
+      timed.map((event) => ({ ...event, activityIds: [EVERYTHING_ID] })),
+      nowMs
+    );
+    return { ...byActivity, ...everything };
+  }, [homeEvents, nowMs]);
   const period = formatPeriod(homeScope, new Date(nowMs));
   const today = formatPeriod('today', new Date(nowMs));
 
@@ -136,25 +144,57 @@ export default function WhatsOnScreen() {
 
   const renderRows = (events: typeof homeEvents, dayShown = false) => (
     <View style={styles.rows}>
-      {events.map((event) => {
+      {events.map((event, index) => {
         const appearance = forEvent(event);
         return (
-          <EventRow
-            key={event.id}
-            event={event}
-            nowMs={nowMs}
-            color={appearance.color}
-            icon={appearance.icon}
-            dayShown={dayShown}
-            onPress={() => router.push(`/event/${event.id}`)}
-          />
+          <Rise key={event.id} delay={Math.min(index, 6) * 50}>
+            <EventRow
+              event={event}
+              nowMs={nowMs}
+              color={appearance.color}
+              icon={appearance.icon}
+              dayShown={dayShown}
+              onPress={() => router.push(`/event/${event.id}`)}
+            />
+          </Rise>
         );
       })}
     </View>
   );
 
+  const header = (
+    <View style={styles.header}>
+      <View style={styles.headerText}>
+        <Text style={styles.dayPart}>{formatDayPart(new Date(nowMs))}</Text>
+        <Text style={styles.heading} accessibilityRole="header">
+          What are you{'\n'}up for?
+        </Text>
+      </View>
+      <AccountButton />
+    </View>
+  );
+
+  // The shape of the screen while the first events load, so it does not jump
   if (!loaded) {
-    return <LoadingSpinner fullScreen message="Finding what's on..." />;
+    return (
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <View style={styles.content} accessibilityLabel="Finding what's on" accessibilityRole="progressbar">
+          {header}
+          <Skeleton style={styles.skeletonSwitch} />
+          <View style={styles.grid}>
+            {[0, 1, 2].map((row) => (
+              <View key={row} style={styles.gridRow}>
+                {[0, 1, 2].map((tile) => (
+                  <Skeleton key={tile} style={styles.skeletonTile} />
+                ))}
+              </View>
+            ))}
+          </View>
+          <Skeleton style={styles.skeletonButton} />
+          <Skeleton style={styles.skeletonRow} />
+        </View>
+      </SafeAreaView>
+    );
   }
 
   return (
@@ -170,25 +210,11 @@ export default function WhatsOnScreen() {
           />
         }
       >
-        <View>
-          <View style={styles.header}>
-            <Text style={styles.dayPart}>{formatDayPart(new Date(nowMs))}</Text>
-            <View style={styles.headerActions}>
-              <TouchableOpacity
-                style={styles.locationButton}
-                onPress={handleUseLocation}
-                accessibilityRole="button"
-              >
-                <MaterialCommunityIcons name="map-marker-outline" size={16} color={COLORS.info} />
-                <Text style={styles.locationText}>{userLocation ? 'Near you' : 'Use my location'}</Text>
-              </TouchableOpacity>
-              <AccountButton />
-            </View>
-          </View>
-          <Text style={styles.heading}>What are you{'\n'}up for?</Text>
-        </View>
+        <Rise>{header}</Rise>
 
-        <PeriodSwitch selected={homeScope} now={new Date(nowMs)} onChange={chooseScope} />
+        <Rise delay={50}>
+          <PeriodSwitch selected={homeScope} now={new Date(nowMs)} onChange={chooseScope} />
+        </Rise>
 
         {usingSampleData && (
           <View style={styles.notice}>
@@ -204,7 +230,7 @@ export default function WhatsOnScreen() {
 
         <View style={styles.grid}>
           {chunk(tiles, COLUMNS).map((row, rowIndex) => (
-            <View key={rowIndex} style={styles.gridRow}>
+            <Rise key={rowIndex} delay={100 + Math.min(rowIndex, 4) * 60} style={styles.gridRow}>
               {row.map((tile) => {
                 const appearance = forActivity(tile.id);
                 return (
@@ -214,6 +240,7 @@ export default function WhatsOnScreen() {
                     icon={appearance.icon}
                     color={appearance.color}
                     count={tile.count}
+                    liveCount={live[tile.id] ?? 0}
                     period={period}
                     onPress={() => router.push(`/activity/${tile.id}`)}
                   />
@@ -223,15 +250,16 @@ export default function WhatsOnScreen() {
               {Array.from({ length: COLUMNS - row.length }).map((_, index) => (
                 <View key={`spacer-${index}`} style={styles.gridSpacer} />
               ))}
-            </View>
+            </Rise>
           ))}
         </View>
 
         {activities.length > COLLAPSED_ACTIVITY_COUNT && (
-          <TouchableOpacity
+          <PressableScale
             style={styles.showAll}
             onPress={() => setShowAll((value) => !value)}
             accessibilityRole="button"
+            accessibilityState={{ expanded: showAll }}
           >
             <Text style={styles.showAllText}>
               {showAll ? 'Show fewer' : `All ${activities.length} activities`}
@@ -241,7 +269,7 @@ export default function WhatsOnScreen() {
               size={20}
               color={COLORS.primaryDark}
             />
-          </TouchableOpacity>
+          </PressableScale>
         )}
 
         <PrimaryButton
@@ -252,13 +280,29 @@ export default function WhatsOnScreen() {
         />
 
         <View>
-          <Text style={styles.sectionTitle}>
-            {homeScope !== 'today'
-              ? `Coming up ${period}`
-              : userLocation
-                ? 'Starting soon near you'
-                : 'Starting soon'}
-          </Text>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              {homeScope !== 'today' ? `Coming up ${period}` : 'Starting soon'}
+            </Text>
+            {/* Beside the list it changes: distances appear on each event */}
+            <PressableScale
+              style={[styles.locationButton, userLocation && styles.locationButtonOn]}
+              onPress={handleUseLocation}
+              accessibilityRole="button"
+              accessibilityLabel={
+                userLocation ? 'Showing how far each event is. Tap to update' : 'Use my location'
+              }
+            >
+              <MaterialCommunityIcons
+                name={userLocation ? 'map-marker-check' : 'map-marker-outline'}
+                size={16}
+                color={COLORS.info}
+              />
+              <Text style={[styles.locationText, userLocation && styles.locationTextOn]}>
+                {userLocation ? 'Near you' : 'Near me'}
+              </Text>
+            </PressableScale>
+          </View>
           {choseForThem && shown.length > 0 && (
             <Text style={styles.sectionNote}>{`It's quiet ${today}, so here's the week.`}</Text>
           )}
@@ -294,7 +338,7 @@ export default function WhatsOnScreen() {
           )}
 
           {stillToCome.length > shown.length && (
-            <TouchableOpacity
+            <PressableScale
               style={styles.seeAll}
               onPress={() =>
                 router.push(`/activity/${EVERYTHING_ID}?when=${chooseWhen(null, homeScope)}`)
@@ -303,7 +347,7 @@ export default function WhatsOnScreen() {
             >
               <Text style={styles.showAllText}>{`See all ${stillToCome.length} ${period}`}</Text>
               <MaterialCommunityIcons name="chevron-right" size={20} color={COLORS.primaryDark} />
-            </TouchableOpacity>
+            </PressableScale>
           )}
         </View>
       </ScrollView>
@@ -324,19 +368,17 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 12,
-    marginBottom: 8,
   },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  headerText: {
+    flex: 1,
   },
   dayPart: {
-    fontFamily: FONTS.medium,
+    fontFamily: FONTS.bold,
     fontSize: 14,
-    color: COLORS.textSecondary,
+    color: COLORS.primaryDark,
+    marginBottom: 4,
   },
   heading: {
     fontFamily: FONTS.black,
@@ -356,10 +398,36 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
   },
+  locationButtonOn: {
+    backgroundColor: COLORS.primaryLight,
+    borderColor: COLORS.primaryLight,
+  },
   locationText: {
     fontFamily: FONTS.medium,
     fontSize: 14,
     color: COLORS.text,
+  },
+  locationTextOn: {
+    fontFamily: FONTS.bold,
+    color: COLORS.primaryDark,
+  },
+  skeletonSwitch: {
+    height: 44,
+    width: '80%',
+    borderRadius: 22,
+  },
+  skeletonTile: {
+    flex: 1,
+    height: 108,
+    borderRadius: 24,
+  },
+  skeletonButton: {
+    height: 56,
+    borderRadius: 28,
+  },
+  skeletonRow: {
+    height: 96,
+    borderRadius: 24,
   },
   notice: {
     paddingVertical: 10,
@@ -406,11 +474,18 @@ const styles = StyleSheet.create({
     minHeight: 44,
     marginTop: 8,
   },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 12,
+  },
   sectionTitle: {
     fontFamily: FONTS.black,
     fontSize: 21,
     color: COLORS.text,
-    marginBottom: 12,
   },
   sectionNote: {
     fontFamily: FONTS.regular,

@@ -1,13 +1,14 @@
 import React from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { ActivityColor, EventTags, formatDistanceLabel, isSaved } from '../../types';
 import { EventWithDistance } from '../../services/api/events';
 import { formatClock, formatCover, formatTimingBadge, getTimingFor, isUnconfirmed } from '../../utils/events';
 import { useSavedStore } from '../../store/savedStore';
 import { ACTIVITY_PALETTE, COLORS, FONTS } from '../../constants/theme';
-import { ActivityIcon } from './ActivityIcon';
+import { LiveDot, PressableScale } from '../motion';
 import { BusyIndicator } from './BusyIndicator';
+import { EventArt } from './EventArt';
 import { Tag } from './Pill';
 
 /** The tags worth showing on a card, most useful first */
@@ -63,15 +64,16 @@ export const EventCard: React.FC<EventCardProps> = ({
   const saved = useSavedStore((state) => isSaved(state.saved, event.id));
 
   return (
-    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.9} accessibilityRole="button">
+    <PressableScale style={styles.card} onPress={onPress} scaleTo={0.98} accessibilityRole="button">
       <View style={[styles.photo, { backgroundColor: palette.tint }]}>
         {image ? (
           <Image source={{ uri: image }} style={StyleSheet.absoluteFill} resizeMode="cover" />
         ) : (
-          <ActivityIcon icon={icon} color={palette.shade} size={36} />
+          <EventArt eventId={event.id} color={color} icon={icon} />
         )}
 
         <View style={[styles.badge, styles.badgeLeft]}>
+          {timing.state === 'on_now' && <LiveDot />}
           <Text style={[styles.badgeText, isLive && styles.badgeTextLive]}>
             {formatTimingBadge(event, nowMs, { dayShown })}
           </Text>
@@ -112,7 +114,7 @@ export const EventCard: React.FC<EventCardProps> = ({
           </View>
         )}
       </View>
-    </TouchableOpacity>
+    </PressableScale>
   );
 };
 
@@ -125,13 +127,16 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
   },
   photo: {
-    height: 96,
+    height: 124,
     alignItems: 'center',
     justifyContent: 'center',
   },
   badge: {
     position: 'absolute',
     top: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingVertical: 5,
     paddingHorizontal: 10,
     borderRadius: 14,

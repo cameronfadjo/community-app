@@ -1,12 +1,12 @@
 import React from 'react';
 import {
-  TouchableOpacity,
   Text,
   ActivityIndicator,
   ViewStyle,
   TextStyle,
 } from 'react-native';
 import { COLORS, SPACING, BORDER_RADIUS, FONT_SIZES, FONTS } from '../constants/theme';
+import { PressableScale } from './motion';
 
 interface ButtonProps {
   title: string;
@@ -58,6 +58,13 @@ export const Button: React.FC<ButtonProps> = ({
     // Variant
     if (variant === 'primary') {
       baseStyle.backgroundColor = COLORS.primary;
+      if (!disabled) {
+        baseStyle.shadowColor = COLORS.primary;
+        baseStyle.shadowOffset = { width: 0, height: 8 };
+        baseStyle.shadowOpacity = 0.28;
+        baseStyle.shadowRadius = 14;
+        baseStyle.elevation = 4;
+      }
     } else if (variant === 'secondary') {
       baseStyle.backgroundColor = COLORS.text;
     } else if (variant === 'outline') {
@@ -103,11 +110,10 @@ export const Button: React.FC<ButtonProps> = ({
     variant === 'primary' || variant === 'secondary' ? COLORS.textInverse : COLORS.primary;
 
   return (
-    <TouchableOpacity
+    <PressableScale
       style={[getButtonStyle(), style]}
       onPress={onPress}
       disabled={disabled || loading}
-      activeOpacity={0.85}
       accessibilityRole="button"
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
     >
@@ -116,6 +122,6 @@ export const Button: React.FC<ButtonProps> = ({
       ) : (
         <Text style={[getTextStyle(), textStyle]}>{title}</Text>
       )}
-    </TouchableOpacity>
+    </PressableScale>
   );
 };

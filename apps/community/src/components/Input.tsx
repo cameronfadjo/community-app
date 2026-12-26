@@ -4,11 +4,11 @@ import {
   TextInput,
   Text,
   StyleSheet,
-  TouchableOpacity,
   TextInputProps,
   ViewStyle,
 } from 'react-native';
 import { COLORS, SPACING, FONT_SIZES, FONTS } from '../constants/theme';
+import { PressableScale } from './motion';
 
 interface InputProps extends TextInputProps {
   label?: string;
@@ -61,7 +61,7 @@ export const Input: React.FC<InputProps> = ({
         />
 
         {secureTextEntry && (
-          <TouchableOpacity
+          <PressableScale
             onPress={togglePasswordVisibility}
             style={styles.passwordToggle}
             accessibilityRole="button"
@@ -70,7 +70,7 @@ export const Input: React.FC<InputProps> = ({
             <Text style={styles.passwordToggleText}>
               {isPasswordVisible ? 'Hide' : 'Show'}
             </Text>
-          </TouchableOpacity>
+          </PressableScale>
         )}
 
         {rightIcon && !secureTextEntry && (

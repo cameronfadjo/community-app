@@ -1,7 +1,8 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, FONTS } from '../../constants/theme';
+import { PressableScale } from '../motion';
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 
@@ -24,16 +25,16 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
   const textColor = isPrimary ? COLORS.textInverse : COLORS.text;
 
   return (
-    <TouchableOpacity
+    <PressableScale
       style={[styles.button, isPrimary ? styles.primary : styles.secondary, disabled && styles.disabled]}
       onPress={onPress}
       disabled={disabled}
-      activeOpacity={0.85}
+      accessibilityState={{ disabled }}
       accessibilityRole="button"
     >
       {icon && <MaterialCommunityIcons name={icon} size={20} color={textColor} />}
       <Text style={[styles.text, { color: textColor }]}>{title}</Text>
-    </TouchableOpacity>
+    </PressableScale>
   );
 };
 
@@ -48,6 +49,12 @@ const styles = StyleSheet.create({
   primary: {
     height: 56,
     backgroundColor: COLORS.primary,
+    // A soft glow in the button's own color, so the main action lifts off the page
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.28,
+    shadowRadius: 14,
+    elevation: 4,
   },
   secondary: {
     height: 52,
@@ -57,6 +64,8 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.5,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   text: {
     fontFamily: FONTS.bold,

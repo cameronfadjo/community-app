@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -12,6 +12,7 @@ import { sendVerificationEmail } from '../src/services/firebase/auth';
 import { getRedemptionState } from '../src/types';
 import { formatClock } from '../src/utils/events';
 import { COLORS, FONTS } from '../src/constants/theme';
+import { PressableScale } from '../src/components/motion';
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 
@@ -132,14 +133,14 @@ export default function AccountScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <Text style={styles.heading}>Account</Text>
-          <TouchableOpacity
+          <PressableScale
             style={styles.close}
             onPress={close}
             accessibilityRole="button"
             accessibilityLabel="Close"
           >
             <MaterialCommunityIcons name="close" size={20} color={COLORS.text} />
-          </TouchableOpacity>
+          </PressableScale>
         </View>
 
         {notice && (
@@ -194,7 +195,7 @@ export default function AccountScreen() {
                   {history.map((perk) => {
                     const state = getRedemptionState(perk, nowMs);
                     return (
-                      <TouchableOpacity
+                      <PressableScale
                         key={perk.eventId}
                         style={styles.row}
                         onPress={() => router.push(`/perk/${perk.eventId}`)}
@@ -212,7 +213,7 @@ export default function AccountScreen() {
                         >
                           {STATE_LABELS[state]}
                         </Text>
-                      </TouchableOpacity>
+                      </PressableScale>
                     );
                   })}
                 </View>
@@ -238,7 +239,7 @@ export default function AccountScreen() {
           </View>
         )}
 
-        <TouchableOpacity
+        <PressableScale
           style={styles.row}
           onPress={() => router.push('/notifications')}
           accessibilityRole="button"
@@ -251,7 +252,7 @@ export default function AccountScreen() {
             </Text>
           </View>
           <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.textSecondary} />
-        </TouchableOpacity>
+        </PressableScale>
 
         <View>
           <Text style={styles.sectionTitle}>Your privacy</Text>

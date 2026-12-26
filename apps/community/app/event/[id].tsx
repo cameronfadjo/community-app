@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Image, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -7,18 +7,20 @@ import {
   ActivityIcon,
   BUSY_LABELS,
   BusyIndicator,
+  EventArt,
   PerkCard,
   PrimaryButton,
   ReminderNote,
   SaveButton,
   getTagLabels,
 } from '../../src/components/events';
-import { LoadingSpinner } from '../../src/components';
+import { LiveDot, LoadingSpinner, PressableScale, Rise } from '../../src/components';
 import { useEventStore } from '../../src/store/eventStore';
 import { useActivityLookup } from '../../src/hooks/useActivityLookup';
 import { useSavedEvents } from '../../src/hooks/useSavedEvents';
 import { EventWithDistance } from '../../src/services/api/events';
-import { openDirections } from '../../src/utils/location';
+import { getCurrentLocation, openDirections } from '../../src/utils/location';
+import { calculateDistance } from '../../src/services/firebase/geolocation';
 import { countSignal } from '../../src/services/api/signals';
 import { formatClock, formatCover, formatTimingBadge, getTimingFor, isUnconfirmed } from '../../src/utils/events';
 import {
@@ -40,7 +42,8 @@ export default function EventDetailScreen() {
   const router = useRouter();
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
   const { forActivity, forEvent } = useActivityLookup();
-  const { findEvent, upcomingEvents, loaded, loadTonight } = useEventStore();
+  const { findEvent, upcomingEvents, userLocation, setUserLocation, loaded, loadTonight } =
+    useEventStore();
   const { isSaved, toggleSaved, reminderStatus, turnOnReminders } = useSavedEvents();
 
   const [event, setEvent] = useState<EventWithDistance | null>(null);
@@ -106,6 +109,25 @@ export default function EventDetailScreen() {
   const palette = ACTIVITY_PALETTE[appearance.color];
   const timing = getTimingFor(event, nowMs);
   const image = event.images[0];
+
+  // Worked out here too, so the distance appears as soon as a location is shared
+  const distanceKm =
+    event.distanceKm ??
+    (userLocation
+      ? calculateDistance(
+          userLocation.latitude,
+          userLocation.longitude,
+          event.location.coordinates.latitude,
+          event.location.coordinates.longitude
+        )
+      : undefined);
+
+  const handleUseLocation = async () => {
+    const location = await getCurrentLocation();
+    if (location) {
+      setUserLocation(location);
+    }
+  };
   const tagLabels = getTagLabels(event.tags, event.audience);
 
   const saved = isSaved(event.id);
@@ -162,26 +184,26 @@ export default function EventDetailScreen() {
           {image ? (
             <Image source={{ uri: image }} style={StyleSheet.absoluteFill} resizeMode="cover" />
           ) : (
-            <ActivityIcon icon={appearance.icon} color={palette.shade} size={64} />
+            <EventArt eventId={event.id} color={appearance.color} icon={appearance.icon} size="hero" />
           )}
 
           <SafeAreaView edges={['top']} style={styles.photoActions}>
-            <TouchableOpacity
+            <PressableScale
               style={styles.roundButton}
               onPress={goBack}
               accessibilityRole="button"
               accessibilityLabel="Back"
             >
               <MaterialCommunityIcons name="chevron-left" size={26} color={COLORS.text} />
-            </TouchableOpacity>
-            <TouchableOpacity
+            </PressableScale>
+            <PressableScale
               style={styles.roundButton}
               onPress={handleShare}
               accessibilityRole="button"
               accessibilityLabel="Share"
             >
               <MaterialCommunityIcons name="export-variant" size={20} color={COLORS.text} />
-            </TouchableOpacity>
+            </PressableScale>
           </SafeAreaView>
 
           <View style={styles.activityBadge}>
@@ -191,16 +213,21 @@ export default function EventDetailScreen() {
         </View>
 
         <View style={styles.content}>
-          <View>
-            <Text style={styles.timing}>{formatTimingBadge(event, nowMs)}</Text>
-            <Text style={styles.title}>{event.title}</Text>
+          <Rise>
+            <View style={styles.timingRow}>
+              {timing.state === 'on_now' && <LiveDot />}
+              <Text style={styles.timing}>{formatTimingBadge(event, nowMs)}</Text>
+            </View>
+            <Text style={styles.title} accessibilityRole="header">
+              {event.title}
+            </Text>
             <Text style={styles.venue}>at {event.venueName}</Text>
             {event.status === 'cancelled' && (
               <View style={styles.cancelled}>
                 <Text style={styles.cancelledText}>This event has been cancelled</Text>
               </View>
             )}
-          </View>
+          </Rise>
 
           <View style={styles.stats}>
             <View style={styles.stat}>
@@ -217,12 +244,25 @@ export default function EventDetailScreen() {
                 {event.coverCents > 0 ? formatCover(event.coverCents).replace(' cover', '') : 'Free'}
               </Text>
             </View>
-            <View style={styles.stat}>
-              <Text style={styles.statLabel}>From you</Text>
-              <Text style={styles.statValue}>
-                {event.distanceKm !== undefined ? formatDistanceLabel(event.distanceKm) : '—'}
-              </Text>
-            </View>
+            {distanceKm !== undefined ? (
+              <View style={styles.stat}>
+                <Text style={styles.statLabel}>From you</Text>
+                <Text style={styles.statValue}>{formatDistanceLabel(distanceKm)}</Text>
+              </View>
+            ) : (
+              // Nothing to show until they share a location, so offer to
+              <PressableScale
+                style={[styles.stat, styles.statAction]}
+                onPress={handleUseLocation}
+                accessibilityRole="button"
+                accessibilityLabel="See how far this is. Uses your location"
+              >
+                <Text style={styles.statLabel}>From you</Text>
+                <Text style={[styles.statValue, styles.statActionText]} numberOfLines={1}>
+                  How far?
+                </Text>
+              </PressableScale>
+            )}
           </View>
 
           {event.busyLevel && (
@@ -271,7 +311,7 @@ export default function EventDetailScreen() {
                   const look = forActivity(other.activityIds[0] ?? '');
                   const otherPalette = ACTIVITY_PALETTE[look.color];
                   return (
-                    <TouchableOpacity
+                    <PressableScale
                       key={other.id}
                       style={styles.alsoRow}
                       onPress={() => router.push(`/event/${other.id}`)}
@@ -287,7 +327,7 @@ export default function EventDetailScreen() {
                         </Text>
                       </View>
                       <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.textSecondary} />
-                    </TouchableOpacity>
+                    </PressableScale>
                   );
                 })}
               </View>
@@ -417,11 +457,16 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 24,
   },
+  timingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    marginBottom: 6,
+  },
   timing: {
     fontFamily: FONTS.bold,
     fontSize: 14,
     color: COLORS.primaryDark,
-    marginBottom: 6,
   },
   title: {
     fontFamily: FONTS.black,
@@ -461,6 +506,13 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
+  },
+  statAction: {
+    backgroundColor: COLORS.primaryLight,
+    borderColor: COLORS.primaryLight,
+  },
+  statActionText: {
+    color: COLORS.primaryDark,
   },
   statLabel: {
     fontFamily: FONTS.medium,

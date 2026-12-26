@@ -1,7 +1,8 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, FONTS } from '../../constants/theme';
+import { PressableScale } from '../motion';
 
 interface FilterPillProps {
   label: string;
@@ -13,13 +14,12 @@ interface FilterPillProps {
 
 /** A tappable choice: a filter or a "when" option */
 export const FilterPill: React.FC<FilterPillProps> = ({ label, selected, onPress, solid = false }) => (
-  <TouchableOpacity
+  <PressableScale
     style={[
       styles.filter,
       selected && (solid ? styles.filterSolid : styles.filterSelected),
     ]}
     onPress={onPress}
-    activeOpacity={0.8}
     accessibilityRole="button"
     accessibilityState={{ selected }}
     aria-selected={selected}
@@ -28,7 +28,7 @@ export const FilterPill: React.FC<FilterPillProps> = ({ label, selected, onPress
       <MaterialCommunityIcons name="check-bold" size={14} color={COLORS.info} />
     )}
     <Text style={[styles.filterText, selected && solid && styles.filterTextSolid]}>{label}</Text>
-  </TouchableOpacity>
+  </PressableScale>
 );
 
 interface TagProps {

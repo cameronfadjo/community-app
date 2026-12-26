@@ -1,13 +1,14 @@
 import React from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { ActivityColor, formatDistanceLabel, isSaved } from '../../types';
 import { EventWithDistance } from '../../services/api/events';
-import { formatTimingLabel } from '../../utils/events';
+import { formatTimingLabel, getTimingFor } from '../../utils/events';
 import { useSavedStore } from '../../store/savedStore';
 import { ACTIVITY_PALETTE, COLORS, FONTS } from '../../constants/theme';
-import { ActivityIcon } from './ActivityIcon';
+import { LiveDot, PressableScale } from '../motion';
 import { BusyIndicator } from './BusyIndicator';
+import { EventArt } from './EventArt';
 
 interface EventRowProps {
   event: EventWithDistance;
@@ -31,19 +32,21 @@ export const EventRow: React.FC<EventRowProps> = ({
   const palette = ACTIVITY_PALETTE[color];
   const image = event.images[0];
   const saved = useSavedStore((state) => isSaved(state.saved, event.id));
+  const onNow = getTimingFor(event, nowMs).state === 'on_now';
 
   return (
-    <TouchableOpacity style={styles.row} onPress={onPress} activeOpacity={0.85} accessibilityRole="button">
+    <PressableScale style={styles.row} onPress={onPress} scaleTo={0.98} accessibilityRole="button">
       {image ? (
         <Image source={{ uri: image }} style={styles.thumbnail} />
       ) : (
-        <View style={[styles.thumbnail, styles.thumbnailEmpty, { backgroundColor: palette.tint }]}>
-          <ActivityIcon icon={icon} color={palette.shade} size={28} />
+        <View style={[styles.thumbnail, { backgroundColor: palette.tint }]}>
+          <EventArt eventId={event.id} color={color} icon={icon} size="thumb" />
         </View>
       )}
 
       <View style={styles.details}>
         <View style={styles.timingRow}>
+          {onNow && <LiveDot />}
           {saved && (
             <MaterialCommunityIcons
               name="bookmark"
@@ -66,8 +69,8 @@ export const EventRow: React.FC<EventRowProps> = ({
         {event.busyLevel && <BusyIndicator level={event.busyLevel} />}
       </View>
 
-      <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.textSecondary} />
-    </TouchableOpacity>
+      <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.textTertiary} />
+    </PressableScale>
   );
 };
 
@@ -83,13 +86,10 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
   },
   thumbnail: {
-    width: 68,
-    height: 68,
-    borderRadius: 18,
-  },
-  thumbnailEmpty: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 72,
+    height: 72,
+    borderRadius: 20,
+    overflow: 'hidden',
   },
   details: {
     flex: 1,
@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   timingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 6,
   },
   timing: {
     flexShrink: 1,

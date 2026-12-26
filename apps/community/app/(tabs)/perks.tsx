@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { AccountButton, ActivityIcon } from '../../src/components/events';
@@ -11,6 +11,7 @@ import { useActivityLookup } from '../../src/hooks/useActivityLookup';
 import { formatClock, formatDayPart, getTimingFor } from '../../src/utils/events';
 import { formatDistanceLabel, getRedemptionState, getSecondsLeft } from '../../src/types';
 import { ACTIVITY_PALETTE, COLORS, FONTS } from '../../src/constants/theme';
+import { PressableScale } from '../../src/components/motion';
 
 export default function PerksScreen() {
   const router = useRouter();
@@ -67,11 +68,10 @@ export default function PerksScreen() {
         </View>
 
         {unlocked.map((perk) => (
-          <TouchableOpacity
+          <PressableScale
             key={perk.eventId}
             style={styles.unlocked}
             onPress={() => router.push(`/perk/${perk.eventId}`)}
-            activeOpacity={0.9}
             accessibilityRole="button"
           >
             <View style={styles.unlockedText}>
@@ -82,7 +82,7 @@ export default function PerksScreen() {
               </Text>
             </View>
             <Text style={styles.unlockedAction}>Show</Text>
-          </TouchableOpacity>
+          </PressableScale>
         ))}
 
         <View style={[styles.explainer, unlocked.length > 0 && styles.explainerQuiet]}>
@@ -115,11 +115,10 @@ export default function PerksScreen() {
                 .join(' · ');
 
               return (
-                <TouchableOpacity
+                <PressableScale
                   key={event.id}
                   style={styles.row}
                   onPress={() => router.push(`/event/${event.id}?from=perks`)}
-                  activeOpacity={0.85}
                   accessibilityRole="button"
                 >
                   <View style={[styles.icon, { backgroundColor: palette.tint }]}>
@@ -136,7 +135,7 @@ export default function PerksScreen() {
                       ? `Until ${formatClock(event.endsAt.toMillis())}`
                       : formatClock(event.startsAt.toMillis())}
                   </Text>
-                </TouchableOpacity>
+                </PressableScale>
               );
             })}
           </View>
@@ -162,9 +161,9 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   dayPart: {
-    fontFamily: FONTS.medium,
+    fontFamily: FONTS.bold,
     fontSize: 14,
-    color: COLORS.textSecondary,
+    color: COLORS.primaryDark,
     marginBottom: 2,
   },
   heading: {

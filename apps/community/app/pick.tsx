@@ -1,15 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { ActivityIcon, BUSY_LABELS, PrimaryButton } from '../src/components/events';
-import { LoadingSpinner } from '../src/components';
+import { ActivityIcon, BUSY_LABELS, EventArt, PrimaryButton } from '../src/components/events';
+import { LiveDot, LoadingSpinner, PressableScale, Rise } from '../src/components';
 import { useEventStore } from '../src/store/eventStore';
 import { useActivityLookup } from '../src/hooks/useActivityLookup';
 import { EventWithDistance } from '../src/services/api/events';
 import { openDirections } from '../src/utils/location';
-import { formatClock, formatCover, formatTimingBadge } from '../src/utils/events';
+import { formatClock, formatCover, formatTimingBadge, getTimingFor } from '../src/utils/events';
 import { formatDistanceLabel, rankEventsForPick } from '../src/types';
 import { ACTIVITY_PALETTE, COLORS, FONTS } from '../src/constants/theme';
 
@@ -92,20 +92,22 @@ export default function PickScreen() {
           <Text style={styles.eyebrow}>Picked for you</Text>
           <Text style={styles.heading}>Go to this one</Text>
         </View>
-        <TouchableOpacity
+        <PressableScale
           style={styles.close}
           onPress={close}
           accessibilityRole="button"
           accessibilityLabel="Close"
         >
           <MaterialCommunityIcons name="close" size={20} color={COLORS.text} />
-        </TouchableOpacity>
+        </PressableScale>
       </View>
 
       <View style={styles.body}>
-        <TouchableOpacity
+        {/* A new pick is dealt in, so it is clear the card changed */}
+        <Rise key={event.id} style={styles.cardSlot}>
+        <PressableScale
           style={styles.card}
-          activeOpacity={0.9}
+          scaleTo={0.98}
           onPress={() => router.push(`/event/${event.id}`)}
           accessibilityRole="button"
           accessibilityLabel={`${event.title}, see details`}
@@ -114,9 +116,10 @@ export default function PickScreen() {
             {image ? (
               <Image source={{ uri: image }} style={StyleSheet.absoluteFill} resizeMode="cover" />
             ) : (
-              <ActivityIcon icon={appearance.icon} color={palette.shade} size={56} />
+              <EventArt eventId={event.id} color={appearance.color} icon={appearance.icon} size="hero" />
             )}
             <View style={[styles.badge, styles.badgeLeft]}>
+              {getTimingFor(event, nowMs).state === 'on_now' && <LiveDot />}
               <Text style={styles.badgeText}>{formatTimingBadge(event, nowMs)}</Text>
             </View>
             <View style={[styles.badge, styles.badgeRight]}>
@@ -142,7 +145,14 @@ export default function PickScreen() {
               ))}
             </View>
           </View>
-        </TouchableOpacity>
+        </PressableScale>
+        </Rise>
+
+        {ranked.length > 1 && (
+          <Text style={styles.position} accessibilityLiveRegion="polite">
+            {`${(position % ranked.length) + 1} of ${ranked.length}`}
+          </Text>
+        )}
 
         <PrimaryButton title="Take me there" icon="navigation-variant-outline" onPress={handleDirections} />
         {ranked.length > 1 && (
@@ -208,6 +218,16 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 20,
     gap: 14,
+  },
+  cardSlot: {
+    flex: 1,
+  },
+  position: {
+    fontFamily: FONTS.medium,
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    marginVertical: -4,
   },
   card: {
     flex: 1,
