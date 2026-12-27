@@ -270,7 +270,30 @@ Same direction as before: light, Nunito, the six flag colors, blue button.
 
 Checked in a browser at phone width, not yet on a phone.
 
+### Sign-in, privacy and account deletion (December 26 and 27, 2026)
+
+- Google sign-in works in the phone app, and Sign in with Apple was added
+  for iPhone. Both stay hidden on phones until they are set up.
+- People stay signed in on a phone when the app closes.
+- The Privacy Policy says the sign-in is kept on the phone. On Android the
+  app is left out of backup to a Google account and out of the copy made
+  when a new phone is set up.
+- Deleting an account made with Apple also ends the link on Apple's side.
+
+None of it has been run on a phone.
+
+### On hold (December 27, 2026)
+
+Work was paused on this day. Cameron's words: "The UI needs work. The
+overall app needs work that I shouldn't focus on right now." Everything
+is merged and there are no open branches. Start with
+`docs/PICK_UP_HERE.md`.
+
 ### Still open
+
+- Cameron has not yet said what about the look and the app needs work.
+  That comes first. See `docs/PICK_UP_HERE.md`.
+- Nothing has been run on a real phone or a simulator.
 
 - Venues loaded from the Connecticut list need their addresses and map
   positions confirmed before they can be approved
@@ -289,5 +312,5 @@ Checked in a browser at phone width, not yet on a phone.
 
 ---
 
-*Last consolidated: September 27, 2026*
+*Last consolidated: December 27, 2026*
 *Sources: PROJECT_STATUS.md, PHASE_2_COMPLETE.md, PHASE_3_COMPLETE.md, PHASE_4_STATUS.md, ADMIN_ARCHITECTURE.md, ENHANCEMENTS_SUMMARY.md, SYSTEM_FIXES.md*
