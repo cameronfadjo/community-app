@@ -27,7 +27,7 @@ These facts drive most of the store answers below.
 | Account deletion is in the app, on the Account screen. It calls the `deleteMyAccount` Cloud Function. | `app/account.tsx`, `functions/src/account/deleteMyAccount.ts` |
 | No ads, no analytics SDK, no crash reporting SDK, no in-app purchases. | `apps/community/package.json` |
 | No camera, photo, or microphone permission or plugin is declared. | `apps/community/app.json` |
-| Android's automatic backup is switched off, so what the app keeps on the phone (the saved list, notification choices, the sign-in) is not copied to the person's Google account. Someone who moves to a new Android phone starts with an empty saved list and signs in again. | `apps/community/app.json` (`android.allowBackup: false`) |
+| What the app keeps on an Android phone (the saved list, notification choices, the sign-in) stays on that phone. Automatic backup to the person's Google account is switched off, and the app ships a rules file that also leaves it out of the phone-to-phone copy made when a new phone is set up. Someone who moves to a new Android phone starts with an empty saved list and signs in again. | `apps/community/app.json` (`android.allowBackup: false`), `apps/community/plugins/withNoDeviceTransfer.js` |
 | The first time the app opens, a welcome screen asks the person to confirm they are 18 or older before anything else can be seen. It is asked once per device and stores only the time of confirming. Sign-up asks again so the account carries it. This is a self-declaration, not age verification. | `app/welcome.tsx`, `app/_layout.tsx`, `app/auth/register.tsx` |
 | Terms and Privacy links are on the sign-in, sign-up, and Account screens. They say "not published yet" until `EXPO_PUBLIC_TERMS_URL` and `EXPO_PUBLIC_PRIVACY_URL` are set to https addresses. | `src/components/LegalLinks.tsx` |
 
@@ -453,6 +453,11 @@ Run on at least one iPhone and one Android phone, using the production build fro
 - [ ] Wrong password shows a clear message.
 - [ ] Privacy policy and terms links open.
 - [ ] No button on the sign in screens is broken.
+
+**Nothing leaves the phone (Android)**
+
+- [ ] Sign in and save an event. Delete the app and install it again. The saved list is empty and you are signed out.
+- [ ] If you have a second Android phone: set it up by copying from the first, over a cable or wirelessly. Open the app on the new phone. The saved list is empty and you are signed out.
 
 **Perks**
 

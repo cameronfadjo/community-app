@@ -12,7 +12,8 @@
       "expo-router",
       "expo-font",
       "expo-notifications",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      "./plugins/withNoDeviceTransfer"
     ],
     "splash": {
       "image": "./assets/splash-icon.png",
