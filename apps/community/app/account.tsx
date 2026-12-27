@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -8,7 +8,10 @@ import { useAuth } from '../src/hooks';
 import { useEventStore } from '../src/store/eventStore';
 import { usePerkStore } from '../src/store/perkStore';
 import { useNotificationStore } from '../src/store/notificationStore';
-import { sendVerificationEmail } from '../src/services/firebase/auth';
+import {
+  sendVerificationEmail,
+  willConfirmWithAppleToDelete,
+} from '../src/services/firebase/auth';
 import { getRedemptionState } from '../src/types';
 import { formatClock } from '../src/utils/events';
 import { COLORS, FONTS } from '../src/constants/theme';
@@ -53,6 +56,28 @@ const STATE_LABELS = {
   expired: 'Ran out of time',
 };
 
+// Apple's own page on removing an app from the list of apps using Sign in
+// with Apple. Its technical note TN3194 says to send people here when the
+// app could not end the link itself.
+const APPLE_REMOVE_HELP_URL = 'https://support.apple.com/102571';
+
+const showAppleLinkLeft = () =>
+  Alert.alert(
+    'One more step',
+    "Your account is deleted. We couldn't take this app off your Apple account's list of apps using Sign in with Apple. You can remove it yourself in Settings.",
+    [
+      {
+        text: 'Show me how',
+        onPress: () => {
+          Linking.openURL(APPLE_REMOVE_HELP_URL).catch((e) =>
+            console.error('[Account] Error opening Apple help:', e)
+          );
+        },
+      },
+      { text: 'OK', style: 'cancel' },
+    ]
+  );
+
 const formatDay = (ms: number): string =>
   new Date(ms).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
 
@@ -69,6 +94,11 @@ export default function AccountScreen() {
   const [sending, setSending] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  // An account made with Apple is confirmed with Apple before it is deleted
+  const confirmsWithApple = willConfirmWithAppleToDelete(
+    user?.providerData.map((provider) => provider.providerId) ?? []
+  );
 
   useEffect(() => {
     loadMine({ userId, sample: usingSampleData }).catch((e) =>
@@ -99,9 +129,20 @@ export default function AccountScreen() {
     setNotice(null);
     setDeleting(true);
     try {
-      await deleteAccount();
+      const outcome = await deleteAccount();
+      if (outcome === 'cancelled') {
+        setNotice(
+          'Your account was not deleted. To delete it, tap "Delete my account" and confirm with Apple.'
+        );
+        setConfirmingDelete(false);
+        return;
+      }
+
       usePerkStore.setState({ perks: {} });
       close();
+      if (outcome === 'deleted_apple_link_left') {
+        showAppleLinkLeft();
+      }
     } catch (e: any) {
       console.error('[Account] Error deleting account:', e);
       setNotice(e.message || "We couldn't delete your account. Try again.");
@@ -295,6 +336,12 @@ export default function AccountScreen() {
               This removes your sign-in, your name and email, and your record of perks. It can't be
               undone. You can keep browsing without an account.
             </Text>
+            {confirmsWithApple && (
+              <Text style={styles.signedOutText}>
+                Apple will ask you to confirm. That lets us take this app off your Apple account
+                too.
+              </Text>
+            )}
             <View style={styles.actions}>
               <Button
                 title="Delete my account"

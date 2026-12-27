@@ -282,8 +282,10 @@ Checked in a browser at phone width, not yet on a phone.
   but switched off until the iOS and Android apps are registered in
   Firebase and the settings are filled in. Neither has been run on a
   phone. See "Sign in options" in `docs/STORE_LAUNCH.md`.
-- Deleting an account made with Apple does not yet end the link on
-  Apple's side
+- Deleting an account made with Apple now ends the link on Apple's side
+  too. It is built but does nothing until an Apple key is stored for the
+  server functions, and it has not been run on an iPhone. See "Ending the
+  link at Apple when an account is deleted" in `docs/STORE_LAUNCH.md`.
 
 ---
 

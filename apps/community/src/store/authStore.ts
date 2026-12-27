@@ -10,6 +10,7 @@ import {
   deleteAccount,
   resetPassword,
   getCurrentUser as getFirebaseUser,
+  type DeleteAccountOutcome,
 } from '../services/firebase/auth';
 import {
   ensureUserProfile,
@@ -35,7 +36,7 @@ interface AuthState {
   signInWithGoogle: () => Promise<void>;
   signUp: (email: string, password: string, displayName: string) => Promise<void>;
   signOut: () => Promise<void>;
-  deleteAccount: () => Promise<void>;
+  deleteAccount: () => Promise<DeleteAccountOutcome>;
   sendPasswordReset: (email: string) => Promise<void>;
   updateProfile: (updates: Partial<User>) => Promise<void>;
   refreshUserProfile: () => Promise<void>;
@@ -230,7 +231,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ loading: true, error: null });
 
     try {
-      await deleteAccount();
+      const outcome = await deleteAccount();
+
+      // They backed out of confirming with Apple, so they are still signed in
+      if (outcome === 'cancelled') {
+        set({ loading: false });
+        return outcome;
+      }
 
       set({
         firebaseUser: null,
@@ -238,6 +245,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         loading: false,
         error: null,
       });
+      return outcome;
     } catch (error: any) {
       set({
         loading: false,
