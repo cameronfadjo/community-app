@@ -19,8 +19,9 @@ is the first thing to settle on return. See "First steps" below.
 
 ## Where things stand
 
-- **Everything is on `main`.** Nineteen pull requests are merged. There
-  are no open pull requests and no other branches, here or on GitHub.
+- **Everything is on `main`.** Every pull request is merged. The last is
+  number 20, which added this page. Once it is merged there are no open
+  pull requests and no other branches, here or on GitHub.
 - **All checks pass.** Tests, type checks, the security rules tests and
   the server functions build were green on the last pull request.
 - **Nothing has ever run on a real phone or a simulator.** Everything was
