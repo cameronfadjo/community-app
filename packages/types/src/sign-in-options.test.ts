@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { canOfferAppleSignIn, canOfferGoogleSignIn, isGoogleClientId } from './sign-in-options';
+import {
+  appleLinkWasLeft,
+  canOfferAppleSignIn,
+  canOfferGoogleSignIn,
+  isGoogleClientId,
+  shouldConfirmWithAppleToDelete,
+} from './sign-in-options';
 
 const WEB_ID = '1234-web.apps.googleusercontent.com';
 const IOS_ID = '1234-ios.apps.googleusercontent.com';
@@ -110,5 +116,66 @@ describe('canOfferAppleSignIn', () => {
       false,
     );
     expect(canOfferAppleSignIn({ platform: 'web', switchedOn: true, inExpoGo: false })).toBe(false);
+  });
+});
+
+describe('shouldConfirmWithAppleToDelete', () => {
+  const onIphone = { platform: 'ios', inExpoGo: false };
+
+  it('asks when the account was made with Apple, on an iPhone', () => {
+    expect(shouldConfirmWithAppleToDelete({ ...onIphone, providerIds: ['apple.com'] })).toBe(true);
+    expect(
+      shouldConfirmWithAppleToDelete({ ...onIphone, providerIds: ['password', 'apple.com'] }),
+    ).toBe(true);
+  });
+
+  it('does not ask for an account made with email or Google', () => {
+    expect(shouldConfirmWithAppleToDelete({ ...onIphone, providerIds: ['password'] })).toBe(false);
+    expect(shouldConfirmWithAppleToDelete({ ...onIphone, providerIds: ['google.com'] })).toBe(
+      false,
+    );
+    expect(shouldConfirmWithAppleToDelete({ ...onIphone, providerIds: [] })).toBe(false);
+  });
+
+  it("does not ask off an iPhone, where Apple's sheet is not there to ask with", () => {
+    const providerIds = ['apple.com'];
+    expect(
+      shouldConfirmWithAppleToDelete({ providerIds, platform: 'android', inExpoGo: false }),
+    ).toBe(false);
+    expect(shouldConfirmWithAppleToDelete({ providerIds, platform: 'web', inExpoGo: false })).toBe(
+      false,
+    );
+  });
+
+  it('does not ask in Expo Go, where Apple would answer for Expo Go and not this app', () => {
+    expect(
+      shouldConfirmWithAppleToDelete({
+        providerIds: ['apple.com'],
+        platform: 'ios',
+        inExpoGo: true,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('appleLinkWasLeft', () => {
+  const madeWithApple = ['apple.com'];
+
+  it('is false once the server says Apple ended the link', () => {
+    expect(appleLinkWasLeft({ providerIds: madeWithApple, appleLink: 'removed' })).toBe(false);
+  });
+
+  it('is true when the server says the link is still there', () => {
+    expect(appleLinkWasLeft({ providerIds: madeWithApple, appleLink: 'left' })).toBe(true);
+  });
+
+  // An older copy of the server deletes the account and says nothing about Apple
+  it('is true for an Apple account when the server says nothing about it', () => {
+    expect(appleLinkWasLeft({ providerIds: madeWithApple, appleLink: undefined })).toBe(true);
+  });
+
+  it('is false for an account that was never linked to Apple', () => {
+    expect(appleLinkWasLeft({ providerIds: ['password'], appleLink: 'none' })).toBe(false);
+    expect(appleLinkWasLeft({ providerIds: ['google.com'], appleLink: undefined })).toBe(false);
   });
 });

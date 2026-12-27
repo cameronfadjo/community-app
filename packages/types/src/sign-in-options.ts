@@ -23,6 +23,48 @@ export const canOfferAppleSignIn = ({
   inExpoGo,
 }: AppleSignInSetup): boolean => platform === 'ios' && switchedOn && !inExpoGo;
 
+/** How Firebase names an Apple sign-in on an account */
+export const APPLE_PROVIDER_ID = 'apple.com';
+
+export interface AppleDeleteSetup {
+  /** The ways of signing in that the account has, as Firebase names them */
+  providerIds: string[];
+  /** `web`, `ios`, or `android` */
+  platform: string;
+  /** Running inside Expo Go, where Apple would answer for Expo Go and not this app */
+  inExpoGo: boolean;
+}
+
+/**
+ * True when deleting an account should first ask the person to confirm
+ * with Apple. That gives the one-time code the server needs to end the link
+ * on Apple's side, which App Store Review Guideline 5.1.1(v) expects.
+ *
+ * It does not look at whether the Apple button is switched on: an account
+ * made while it was on still has a link at Apple to end.
+ */
+export const shouldConfirmWithAppleToDelete = ({
+  providerIds,
+  platform,
+  inExpoGo,
+}: AppleDeleteSetup): boolean =>
+  providerIds.includes(APPLE_PROVIDER_ID) && platform === 'ios' && !inExpoGo;
+
+export interface AppleLinkAnswer {
+  /** The ways of signing in that the account had, as Firebase names them */
+  providerIds: string[];
+  /** What the server said about Apple's side: `removed`, `left`, or `none` */
+  appleLink?: unknown;
+}
+
+/**
+ * True when an account made with Apple was deleted but the link on Apple's
+ * side is still there, so the person has to be shown how to remove it.
+ * Anything short of the server saying `removed` counts as still there.
+ */
+export const appleLinkWasLeft = ({ providerIds, appleLink }: AppleLinkAnswer): boolean =>
+  providerIds.includes(APPLE_PROVIDER_ID) && appleLink !== 'removed';
+
 const CLIENT_ID_ENDING = '.apps.googleusercontent.com';
 
 /** True for a client ID copied from the Google project, false for a blank or a placeholder */

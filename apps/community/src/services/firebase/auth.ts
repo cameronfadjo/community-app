@@ -10,11 +10,13 @@ import {
 } from 'firebase/auth';
 import { httpsCallable } from 'firebase/functions';
 import { getAuthErrorMessage } from '@community/firebase';
+import { appleLinkWasLeft } from '@community/types';
 import { auth, functions } from './config';
+import { confirmWithAppleToDelete } from './appleSignIn';
 import { signOutOfGoogle } from './googleSignIn';
 
 // Each differs between the browser, an iPhone, and an Android phone
-export { signInWithApple } from './appleSignIn';
+export { signInWithApple, willConfirmWithAppleToDelete } from './appleSignIn';
 export { signInWithGoogle } from './googleSignIn';
 
 /**
@@ -84,12 +86,41 @@ export const resetPassword = async (email: string): Promise<void> => {
 };
 
 /**
+ * `deleted`: the account is gone.
+ * `deleted_apple_link_left`: the account is gone, but this app is still in
+ * the person's list of apps using Sign in with Apple, and they need to be
+ * shown how to remove it.
+ * `cancelled`: the person backed out of confirming with Apple. Nothing was deleted.
+ */
+export type DeleteAccountOutcome = 'deleted' | 'deleted_apple_link_left' | 'cancelled';
+
+/**
  * Delete the current user's account and everything tied to it.
  * The removal runs on the server; this then clears the local sign-in.
+ *
+ * An account made with Apple is first confirmed with Apple, so the server
+ * can end the link on Apple's side too.
  */
-export const deleteAccount = async (): Promise<void> => {
+export const deleteAccount = async (): Promise<DeleteAccountOutcome> => {
+  const providerIds = auth.currentUser?.providerData.map((provider) => provider.providerId) ?? [];
+
+  const confirmation = await confirmWithAppleToDelete(providerIds);
+  if (confirmation.status === 'cancelled') {
+    return 'cancelled';
+  }
+
+  let appleLink: unknown;
   try {
-    await httpsCallable(functions, 'deleteMyAccount')();
+    const callDelete = httpsCallable<
+      { appleAuthorizationCode?: string },
+      { success: boolean; appleLink?: string }
+    >(functions, 'deleteMyAccount');
+    const result = await callDelete(
+      confirmation.status === 'confirmed'
+        ? { appleAuthorizationCode: confirmation.authorizationCode }
+        : {}
+    );
+    appleLink = result.data?.appleLink;
   } catch (error: any) {
     console.error('Error deleting account:', error);
     if (error.code === 'functions/failed-precondition') {
@@ -102,6 +133,8 @@ export const deleteAccount = async (): Promise<void> => {
   // sign-in was already cleared
   await firebaseSignOut(auth).catch(() => undefined);
   await signOutOfGoogle();
+
+  return appleLinkWasLeft({ providerIds, appleLink }) ? 'deleted_apple_link_left' : 'deleted';
 };
 
 /**

@@ -4,7 +4,8 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import { OAuthProvider, signInWithCredential, updateProfile, UserCredential } from 'firebase/auth';
 import { getAuthErrorMessage } from '@community/firebase';
-import { canOfferAppleSignIn } from '@community/types';
+import { canOfferAppleSignIn, shouldConfirmWithAppleToDelete } from '@community/types';
+import type { AppleDeleteConfirmation } from './appleSignIn.types';
 import { auth } from './config';
 
 /**
@@ -81,5 +82,43 @@ export const signInWithApple = async (): Promise<UserCredential | null> => {
   } catch (error: any) {
     console.error('Error signing in with Apple:', error);
     throw new Error(getAuthErrorMessage(error.code));
+  }
+};
+
+/** True when deleting this account will first ask the person to confirm with Apple */
+export const willConfirmWithAppleToDelete = (providerIds: string[]): boolean =>
+  shouldConfirmWithAppleToDelete({
+    providerIds,
+    platform: Platform.OS,
+    inExpoGo: isRunningInExpoGo(),
+  });
+
+/**
+ * Before deleting an account made with Apple, ask the person to confirm
+ * with Apple once more. Apple answers with a one-time code, which the
+ * server uses to end the link on Apple's side. Nothing new is asked of the
+ * person: no name, no email.
+ *
+ * Never throws. If Apple's sheet fails, the deletion still goes ahead and
+ * the person is shown how to remove the link by hand.
+ */
+export const confirmWithAppleToDelete = async (
+  providerIds: string[],
+): Promise<AppleDeleteConfirmation> => {
+  if (!willConfirmWithAppleToDelete(providerIds)) {
+    return { status: 'not_needed' };
+  }
+
+  try {
+    const apple = await AppleAuthentication.signInAsync();
+    return apple.authorizationCode
+      ? { status: 'confirmed', authorizationCode: apple.authorizationCode }
+      : { status: 'unavailable' };
+  } catch (error: any) {
+    if (error?.code === 'ERR_REQUEST_CANCELED') {
+      return { status: 'cancelled' };
+    }
+    console.error('Error confirming with Apple before deleting:', error);
+    return { status: 'unavailable' };
   }
 };

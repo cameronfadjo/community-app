@@ -44,7 +44,7 @@ So that you do not have to sign in each time you open the app, the app keeps you
 
 [If sign in with Google is offered at launch, add: what is received from Google (name, email, profile photo link) and why. If it is not offered, delete this note.]
 
-[If Sign in with Apple is offered at launch, add: what is received from Apple (name, and either the person's email or a private relay address if they choose to hide it) and why. If it is not offered, delete this note.]
+[If Sign in with Apple is offered at launch, add: what is received from Apple (name, and either the person's email or a private relay address if they choose to hide it) and why. Also add, under "How to delete your account": that Apple asks the person to confirm, and that deleting the account also takes the app off their Apple account's list of apps using Sign in with Apple. If it is not offered, delete this note.]
 
 ### When you unlock a perk
 

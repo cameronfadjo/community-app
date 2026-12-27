@@ -21,6 +21,7 @@ These facts drive most of the store answers below.
 | Sign up asks for a name, an email, and a password. | `apps/community/app/auth/register.tsx`, `src/services/firebase/auth.ts` |
 | A "Continue with Google" button is on the sign in and sign up screens. A browser uses a popup. The phone app uses Google's own account screen, and hides the button until the Google client IDs are set. | `src/components/SignInOptions.tsx`, `src/services/firebase/googleSignIn.ts`, `src/services/firebase/googleSignIn.native.ts` |
 | Apple's "Continue with Apple" button is on the same screens, in the iPhone app only. It is hidden until it is switched on. On an iPhone, Google is never shown without it. | `src/components/SignInOptions.tsx`, `src/components/AppleSignInButton.ios.tsx`, `src/services/firebase/appleSignIn.ios.ts` |
+| Deleting an account made with Apple asks the person to confirm with Apple, then ends the link on Apple's side too. If that fails, the account is still deleted and the person is shown how to remove the link. It needs the Apple key set up first. | `src/services/firebase/appleSignIn.ios.ts`, `src/services/firebase/auth.ts`, `functions/src/account/appleRevoke.ts`, `functions/src/account/deleteMyAccount.ts` |
 | Location is asked for while the app is open only. There is no background location. | `src/utils/location.ts` uses `requestForegroundPermissionsAsync` only. No task manager, no background request. |
 | Location is used to sort by distance and to confirm arrival within 150 m. The check runs on the phone. Coordinates are not written to Firestore. | `packages/types/src/perk-utils.ts` (`ARRIVAL_RADIUS_KM = 0.15`), `src/components/events/PerkCard.tsx`, `src/services/api/perks.ts` |
 | Notifications are scheduled on the phone. No push token is sent to a server. | `src/services/notifications.ts`, `src/store/notificationStore.ts` |
@@ -135,7 +136,36 @@ Things to know:
 
 - Someone who signs up with Apple can only sign in on an iPhone. The Android app and the browser have no Apple button. Adding one there needs an Apple Services ID and key set up in Firebase.
 - Apple gives the person's name only the first time they sign in. If they hide their email, the account holds a private relay address from Apple, and email to it only arrives from senders registered with Apple.
-- [ ] **In the repo**: When an account made with Apple is deleted, Apple expects the app to also end the link on Apple's side (revoke the token). This is not built. It needs an Apple key added to Firebase or to the `deleteMyAccount` function. Read guideline 5.1.1(v) for the current wording.
+
+#### Ending the link at Apple when an account is deleted
+
+When someone deletes an account made with Apple, Apple expects the app to also end the link on Apple's side, so the app leaves the person's list of apps using Sign in with Apple. Read App Store Review Guideline 5.1.1(v) and Apple's technical note TN3194 for the current wording.
+
+This was built in December 2026. It has not been run on an iPhone, and it does nothing until the steps below are done.
+
+How it works:
+
+1. The person taps "Delete my account" and confirms. The screen says Apple will ask them to confirm.
+2. Apple's sheet opens once more. Confirming gives the app a one-time code. No name or email is asked for.
+3. The app sends the code to `deleteMyAccount`. The function swaps the code for a token, checks the token belongs to the Apple account this sign-in was made with, and tells Apple to end it. Then it deletes the account as before.
+4. If the link could not be ended, the account is still deleted, as Apple's note requires. The app then tells the person and offers Apple's own page on removing it by hand.
+5. If the person backs out of Apple's sheet, nothing is deleted.
+
+The function needs four things from the Apple developer account. Three are not secret and go in a settings file. The fourth is a key file, which is a secret and is stored in Google's Secret Manager, never in the repo.
+
+- [ ] **Cameron**: At developer.apple.com, under Certificates, Identifiers & Profiles, Keys, make a new key with "Sign in with Apple" ticked, and choose the app's App ID for it. Download the `.p8` file. Apple lets you download it once, so keep it somewhere safe. Note the Key ID shown beside it.
+- [ ] **Cameron**: Copy `apps/community/functions/.env.example` to `apps/community/functions/.env` and fill in `APPLE_TEAM_ID` (developer.apple.com, Membership details), `APPLE_KEY_ID`, and `APPLE_BUNDLE_ID` (the bundle identifier from phase 0).
+- [ ] **Cameron**: Store the key file. From `apps/community`, run `firebase functions:secrets:set APPLE_SIGN_IN_KEY --data-file` followed by the path to the `.p8` file.
+- [ ] **Cameron**: Deploy the functions (phase 8). Do this again after any change to the key or the three settings.
+- [ ] **Cameron**: Test on a real iPhone. The steps are in phase 9, under "Deleting an account made with Apple".
+
+Things to know:
+
+- From now on, deploying the functions asks for `APPLE_SIGN_IN_KEY` if it has never been stored. If you deploy before the Apple key exists, type `not-set`. The function treats that as "not set up", and nothing else is affected. Store the real key later with the command above.
+- Apple's "end this token" address answers "done" even when sent nonsense. This was seen in December 2026 with a made-up token. So the function's own report is not proof. The proof is on the phone: after deleting, the app is gone from the list of apps using Sign in with Apple, in Settings under your name. Apple's page shows where the list is: https://support.apple.com/102571
+- Secret Manager is a paid Google service with a free allowance. One secret is inside it. Check the current pricing page.
+- The function logs whether the link was ended, and why not if it was not. It logs nothing that identifies the person.
+- An account made with Apple can only be deleted with the link ended from the iPhone app, because only an iPhone has Apple's sheet. A deletion you carry out by hand after an email request leaves the link in place. Tell the person how to remove it: https://support.apple.com/102571
 
 ### Leftover features from the earlier version
 
@@ -453,6 +483,16 @@ Run on at least one iPhone and one Android phone, using the production build fro
 - [ ] Wrong password shows a clear message.
 - [ ] Privacy policy and terms links open.
 - [ ] No button on the sign in screens is broken.
+
+**Deleting an account made with Apple (iPhone)**
+
+- [ ] Sign up with Apple. In Settings, under your name, find the list of apps using Sign in with Apple. The app is listed. Apple's page shows where the list is: https://support.apple.com/102571
+- [ ] On the Account screen, tap "Delete my account". The box says Apple will ask you to confirm.
+- [ ] Confirm, then back out of Apple's sheet. The account is not deleted, and the screen says so.
+- [ ] Do it again and confirm with Apple. The account is deleted and no "One more step" message appears.
+- [ ] In that list in Settings, the app is no longer there.
+- [ ] Sign up with Apple again. Apple shows its first-time sheet, asking whether to share or hide your email.
+- [ ] In the Firebase console, the function's log for the deletion says the Apple link was `removed`.
 
 **Nothing leaves the phone (Android)**
 
