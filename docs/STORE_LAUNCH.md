@@ -9,7 +9,7 @@ Each item is marked with who does it:
 
 Store rules, fees, and form questions change. Where this doc mentions one, confirm it on the official page before you act. Nothing here is legal advice.
 
-Last checked against the code: 2026-09-27.
+Last checked against the code: 2026-12-27. Work was put on hold that day. Start with `docs/PICK_UP_HERE.md` when it resumes.
 
 ## What the app does today (checked in code)
 
@@ -68,17 +68,17 @@ These facts drive most of the store answers below.
 
 ## Phase 2: website and legal pages
 
-The stores require public URLs. The app has no website yet.
+The stores require public URLs. The website is built in `apps/website` but is not published and has no address yet.
 
 - [ ] **Cameron**: Have a lawyer review `docs/legal/privacy-policy.md` and `docs/legal/terms-of-use.md`. They are drafts.
 - [ ] **Cameron**: Fill in the placeholders: legal entity name, contact email, address, effective date.
-- [ ] **In the repo**: Build a small website with these pages:
+- [x] **In the repo**: Build a small website with these pages. **Done: it is in `apps/website`. It is not published, and `site.config.json` is blank until the name, address and contact details are decided.**
   - Home: what the app is, with store links.
   - Privacy policy.
   - Terms of use.
   - Support: a contact email and short answers to common questions.
   - Delete your account: how to delete in the app, plus a way to request deletion without the app. Google requires this web link. See phase 5.
-- [ ] **In the repo**: Add links to the privacy policy and terms inside the app, on the Account screen and on the sign up screen. Apple expects the privacy policy to be easy to find in the app.
+- [x] **In the repo**: Add links to the privacy policy and terms inside the app, on the Account screen and on the sign up screen. Apple expects the privacy policy to be easy to find in the app. **Done: they are on the sign-in, sign-up and Account screens. They say "not published yet" until the two addresses are set.**
 - [ ] **Cameron**: Set up a support email address on your domain and check it often during review.
 
 Firebase Hosting is already configured in `apps/community/firebase.json`, but it currently points at the web build of the app. The website can use a second Hosting site or any static host.
@@ -88,13 +88,13 @@ Firebase Hosting is already configured in `apps/community/firebase.json`, but it
 ### Must fix
 
 - [ ] **In the repo**: Add the bundle identifier and package name (phase 0).
-- [ ] **In the repo**: Add an age confirmation. The app is for adults but nothing in the app says so or asks. Add a clear "You must be 18 or older" statement at sign up at minimum. A one-time confirmation on first open is stronger. Ask your lawyer which one you need.
+- [x] **In the repo**: Add an age confirmation. **Done: a one-time confirmation on first open, and again at sign up.** Before: The app is for adults but nothing in the app says so or asks. Add a clear "You must be 18 or older" statement at sign up at minimum. A one-time confirmation on first open is stronger. Ask your lawyer which one you need.
 - [x] **In the repo**: Fix or remove Google sign in. See below. **Done: the phone app now has its own Google sign in. The button stays hidden on phones until the setup steps below are finished.**
 - [x] **In the repo**: Keep people signed in on the phone. **Done: the phone app now hands Firebase the phone's storage, so the sign in is kept when the app closes. Before this it was held in memory and lost every time.** Checked with a local sign in emulator and a restart, not yet on a phone.
 - [ ] **Cameron**: On a real phone, sign in, close the app fully, and open it again. You should still be signed in. Then sign out, close, and open: you should be signed out.
-- [ ] **In the repo**: Add links to the privacy policy and terms (phase 2).
+- [x] **In the repo**: Add links to the privacy policy and terms (phase 2). **Done.**
 - [ ] **In the repo**: Replace the icon and splash image if they are still placeholders. See phase 4.
-- [ ] **In the repo**: Make sure the app never shows sample data in a production build. `src/data/sampleEvents.ts` and the `usingSampleData` flag exist. Reviewers reject apps that show placeholder content.
+- [x] **In the repo**: Make sure the app never shows sample data in a production build. **Done: samples only show in the development version.** `src/data/sampleEvents.ts` and the `usingSampleData` flag exist. Reviewers reject apps that show placeholder content.
 - [ ] **In the repo**: Remove or guard `console.log` calls that print location. `src/utils/location.ts` logs coordinates on web.
 
 ### Sign in options
@@ -432,9 +432,9 @@ Project: `community-86792`.
 - [x] **In the repo**: Close the `users` read rule (done in the repo on September 27, 2026; Cameron: deploy the rules). Today `allow read` passes when `resource.data.moderationStatus == 'approved'`. Every account starts approved, so anyone, even without an account, can read any user's document, including the email. This breaks the "no public profile" promise shown in the app. Change it to owner or admin only.
 - [x] **In the repo**: Remove partner access to user records. `isPartnerOrAdmin()` lets any partner read and update every user. Make it admin only. **Done in the repo on September 27, 2026: user records are readable by their owner and admins only, and the Users page is no longer linked in the partner dashboard. Cameron: deploy the rules.**
 - [x] **In the repo**: Move the moderation pages out of the partner dashboard (done on September 27, 2026; the rules now keep venue and review moderation to admins, so Cameron: deploy the rules). `apps/partner-dashboard/app/dashboard/users/page.tsx` shows user emails to any partner. The same area has `venues` and `reviews` moderation pages. Move them to `apps/admin-dashboard` and delete them from the partner dashboard.
-- [ ] **In the repo**: Tighten `allow list: if true` on venues if unapproved venues must stay private.
-- [ ] **In the repo**: Close the `reviews` rules if reviews are gone.
-- [ ] **In the repo**: Review `apps/community/storage.rules`. If nothing uploads, deny all writes.
+- [x] **In the repo**: Tighten `allow list: if true` on venues if unapproved venues must stay private. **Done: only approved venues can be read, one at a time or as a list. Cameron: deploy the rules.**
+- [x] **In the repo**: Close the `reviews` rules if reviews are gone. **Done: reviews and their rules were removed.**
+- [x] **In the repo**: Review `apps/community/storage.rules`. If nothing uploads, deny all writes. **Done: all reads and writes are refused. Cameron: deploy the rules.**
 - [ ] **In the repo**: The arrival check runs only on the phone. Someone could skip it with a modified app. This is a fair trade for not sending location to the server. Accept it, and watch `eventStats` for odd totals.
 
 ### Project settings

@@ -1,5 +1,7 @@
 # Community Platform
 
+> **On hold since December 27, 2026.** Start with [`docs/PICK_UP_HERE.md`](docs/PICK_UP_HERE.md).
+
 Monorepo for the Community App ecosystem.
 
 ## Structure
@@ -65,6 +67,7 @@ pnpm --filter @community/mobile start
 
 See `docs/` for:
 
+- `PICK_UP_HERE.md` — Where things stand and what to do first
 - `PROJECT_HISTORY.md` — How the project got here
 - `OPERATIONS.md` — Deployment, roles, troubleshooting
 - `STORE_LAUNCH.md` — Everything needed to launch on the app stores
